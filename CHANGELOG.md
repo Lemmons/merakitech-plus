@@ -3,6 +3,37 @@
 All notable changes to Meraki+. Details (with evidence, frames and test figures) are in
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
+## Unreleased — persistent shot result (issue #15)
+**The shot result stays on the screen until you close it.** Display only: no UART frame, frame-policy rule, guard or
+config write changed. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) §24.
+### On the machine
+- Shot result stays until you close it
+- Steam and water add a line to it
+- New shot, grind or sleep clears it
+### Changed
+- **The DONE view after a shot is now a frozen, persistent shot result** on HOME: chip *DONE · 16:34* /
+  *FÆRDIG · 16:34* with a round ✕ (44 px touch area), the yield as the big number, *DONE IN 28.9 S · 1:2.0*, the
+  shot's own pressure/weight curve, *DOSE · ≈BAR · BREW TEMP*, and the ring = yield vs. target. The four activity
+  icons with their targets stay as on HOME (tap = page, hold = start). Values are **captured when the brew ends**
+  (before, the 8 s DONE showed the idle machine's live ≈BAR / FLOW): ≈BAR is the highest pressure held for 2 s, the
+  dose is the grind measured since the previous shot (else the dose setting), the yield follows the post-drip for 5 s.
+- It stays **until the ✕, the next grind or brew starts, or the machine sleeps** — no timeout. While anything runs
+  (or an error / offline / bean message is active) the normal live view takes over and the result returns afterwards.
+- **Steam and hot water no longer replace it:** when they end, *STEAM 41.3 S* (purple) or *WATER 9.0 S* /
+  *VAND 9.0 S* (blue) is added in the third stat field. Steam that ends during the brew is attached to the shot. A
+  wand purge shorter than 5 s changes nothing. Steam alone (no result showing) gets its own persistent result
+  (milk temperature, *DONE IN …*, time · boiler · level). Grind and hot water alone keep the 8 s DONE.
+### Added
+- SIM state JSON `result` {…}, layout target `result_close`; scenarios `shot_result_persistent`,
+  `shot_result_steam_line`, `shot_result_water_line`, `shot_result_dismiss`, `shot_result_next_clears`; UI self-test
+  section *issue #15 persistent shot result*; previews 119–128.
+### Verification
+- UI self-test **625 / 0** EN and DA, also as a 32-bit ARM binary (ARMv7 container); the new section has 22 checks
+  and catches 7 mutants. New scenarios 31 + 23 + 23 + 18 + 20 checks; full E2E **59/59 EN and 59/59 DA** locally (no
+  retries), quick 5/5; `sim/selftest.py` 204/0; switcher, launcher, `test_upd` 145/145, installer all pass; hygiene +
+  bin/ drift OK (official zig 0.17.1; only `merakiplus`, `merakiplus_sim_arm` and the two host SIMs changed, version
+  string still 6.25). Not yet verified on a machine.
+
 ## [6.25] — 2026-11-26
 **Grinder: the measured grind size as a ruler, and a bean container message instead of *ASLEEP*.** Both are display-only
 and read-only: no UART frame, frame-policy rule or guard changed, and the grinder calibration is never written.

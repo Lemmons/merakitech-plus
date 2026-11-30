@@ -57,9 +57,11 @@ always the largest:
 | PRE-INFUSION / EXTRACTION | weight in the cup (word 39), label *IN THE CUP*, sub-line *STOPS AT 36.0 G* (v6.17: the target is stated once) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | time, ≈bar, flow (52) |
 | HOT WATER | weight (39) | weight / target | time, flow, boiler |
 | STEAM | milk temp (word 48) | 20–80 °C, marker = target | time, boiler (word 47), level |
-| DONE (8 s) — grind, hot water, a short wand purge | final value | as for the activity | "DONE IN x S" |
+| DONE (8 s) — a short wand purge | final value | as for the activity | "DONE IN x S" |
 | **SHOT RESULT** (after a brew; persistent, §24) | the yield, frozen (label *IN THE CUP*), chip *DONE · 16:34* + ✕ | yield / target, marker = target | dose, ≈bar (held), brew temp — or *STEAM / WATER x S* in the third field |
-| **STEAM RESULT** (steam alone; persistent, §24) | the milk temp, frozen | 20–80 °C, marker = target | time, boiler, level |
+| **GRIND RESULT** (persistent, §24) | the dose on the grind scale (word 38), frozen (label *DOSE*) | weight / target, marker = target | time, target, grind size |
+| **WATER RESULT** (persistent, §24) | the dispensed weight, frozen (label *IN THE CUP*) | weight / target (manual: no marker) | time, target (or *MAN.*), boiler |
+| **STEAM RESULT** (persistent, §24) | the milk temp, frozen | 20–80 °C, marker = target | time, boiler, level |
 
 **Pressure labelling (v6.10; v6.11: shorter texts; v6.17: `≈BAR`):** the gauge still shows the raw scale. The bar
 value is labelled `≈BAR` (v6.11–v6.16: `≈BAR EST.`; v6.10: `≈BAR · EST.`) and the chart `PRESSURE` (v6.10:
@@ -467,39 +469,47 @@ stays *OFFLINE*, and only then reads bit 8 clear as the new **BEAN** phase.
 
 Before, the DONE view after a shot lasted 8 s, showed the **idle machine's live** stat fields (≈BAR 0.7, FLOW 0) and
 was gone as soon as anything else ran — steaming milk during or after the shot replaced it with the steam's DONE.
-Now the shot is **captured when the brew ends** and HOME keeps showing it until you close it.
+Now **every activity** (grind, brew, hot water, steam) is **captured when it ends** and HOME keeps showing its result
+until you close it. The hero number and the stats follow the activity: a shot shows yield · time · dose · ratio ·
+≈BAR · brew temp; a grind and hot water show the weight and the time; steam shows the milk temperature and the time.
 
 **What is shown** (HOME's own layout, frozen; the four icons with their targets and the gear are unchanged):
 
-| Element | Shot result | Steam result (steam alone) |
-|---|---|---|
-| Chip | *DONE · 16:34* / *FÆRDIG · 16:34* (local time of the end; 12 h drops A.M./P.M. if it does not fit) + a round ✕ | same, in steam's colour |
-| Label · hero | *IN THE CUP* · the yield (g) | *MILK · TARGET 65.0°* (wand: *MILK PROBE*) · the milk temperature |
-| Sub-line | *DONE IN 28.9 S · 1:2.0* (yield : dose) | *DONE IN 30.2 S* (auto-stop: *· RISES ≈4° MORE* while it still rises) |
-| Chart | the shot's own pressure area + weight line, over the shot's duration | the milk temperature + the target line |
-| Stats | *DOSE · ≈BAR · BREW TEMP* | *TIME · BOILER · LEVEL* |
-| Ring | yield vs. the brew target (marker = target) | milk vs. target |
+| Element | Shot result | Grind result | Hot-water result | Steam result |
+|---|---|---|---|---|
+| Chip | *DONE · 16:34* / *FÆRDIG · 16:34* (local time of the end; 12 h drops A.M./P.M. if it does not fit) + a round ✕ | same, in grind's colour | same, in water's colour | same, in steam's colour |
+| Label · hero | *IN THE CUP* · the yield (g) | *DOSE* / *DOSIS* · the weight on the grind scale (word 38, g) | *IN THE CUP* · the dispensed weight (g) | *MILK · TARGET 65.0°* (wand: *MILK PROBE*) · the milk temperature |
+| Sub-line | *DONE IN 28.9 S · 1:2.0* (yield : dose) | *DONE IN 9.5 S* | *DONE IN 9.0 S* | *DONE IN 30.2 S* (auto-stop: *· RISES ≈4° MORE* while it still rises) |
+| Chart | the shot's own pressure area + weight line, over the shot's duration | the weight + the target line | the pressure area + weight line | the milk temperature + the target line |
+| Stats | *DOSE · ≈BAR · BREW TEMP* | *TIME · TARGET · SIZE* (*TID · MÅL · GRAD*) | *TIME · TARGET · BOILER* (manual run: *MAN.*) | *TIME · BOILER · LEVEL* |
+| Ring | yield vs. the brew target (marker = target) | weight vs. the grind target | weight vs. the water target (manual: no marker) | milk vs. target |
 
 * **Captured at the end, not live.** Time = the brew's own duration (pre-infusion + extraction). ≈BAR = the highest
   conditioned pressure **held for 2 s** during the brew (a start spike is not a peak). BREW TEMP = the brew setpoint
   (word 11). DOSE = the grind measured since the previous shot (≤ 30 min old), otherwise the grind dose setting. The
   yield follows the post-drip for 5 s as a running maximum (the weight stop is predictive, the cup keeps gaining a
   little; lifting the cup does not lower it); the steam result's milk temperature likewise for 12 s (it keeps rising
-  ~4 °C after an auto-stop). The curve is copied out of the history ring at the end (the live chart keeps only 40 s).
+  ~4 °C after an auto-stop). A grind's weight follows the settling grounds for 5 s the same way (this is also the
+  measured dose of the next shot), hot water's weight the post-drip. Grind size (word 37) and the boiler temperature
+  are taken at the end. The curve is copied out of the history ring at the end (the live chart keeps only 40 s). A
+  grind / brew / water phase shorter than 0.6 s is a status glitch: it neither clears nor captures anything.
 * **Persistent** — no timeout. It goes away when you tap **✕**, when a **grind or a brew starts**, or when the machine
   **sleeps** (word 1 = 1 / word 0 = 0, incl. auto off and the power button).
-* **Steam and hot water add a line, never replace the shot.** While they run, the normal live view + STOP takes over.
+* **Steam and hot water add a line to a shot, never replace it.** While they run, the normal live view + STOP takes over.
   When they end, the shot result returns with *STEAM 41.3 S* (purple) or *WATER 9.0 S* / *VAND 9.0 S* (blue) in the
   third stat field (the latest one wins). Steam that ends during the brew (latched steam on top of a brew) is attached
   when the shot is captured. A wand run shorter than 5 s is a purge and changes nothing.
-* **Steam alone** gets its own persistent result only when no result is showing; hot water after it adds its line
-  there too. Grind and hot water alone keep the old 8 s DONE.
+* **Everything else gets its own result.** A grind, hot water or steam that ends while **no shot result** exists
+  (none, or a grind / water / steam result) gets its own persistent result when it ends, replacing the previous one
+  (a grind already cleared it at its start; a wand purge < 5 s leaves it alone). There is no 8 s DONE after a grind or
+  hot water any more; only a lone wand purge still shows it.
 * While an error, OFFLINE or the bean-container message is active, HOME shows that as usual; the result comes back
   when it clears. A pending start (*STARTING …*) shows the live view; holding an icon shows its *HOLD · …* hint in the
   result's sub-line.
 * **Touch:** the ✕ is a 44 px circle right of the chip. The four icons stay usable (tap = page, hold = start).
-* **Display only.** No frame, no config write, no frame-policy or MCU change. SIM state `result` {on, shown, kind,
-  time_ms, yield, target, dose, dose_measured, brew_t, bar, milk, milk_target, line, line_ms, clock, settle, curve_n,
-  curve_ms, captures, shots, lines, dismissed, cleared, last_clear}; layout target `result_close`; scenarios
-  `shot_result_persistent`, `shot_result_steam_line`, `shot_result_water_line`, `shot_result_dismiss`,
-  `shot_result_next_clears`; UI self-test section *issue #15 persistent shot result*; previews 119–128.
+* **Display only.** No frame, no config write, no frame-policy or MCU change. SIM state `result` {on, shown, kind
+  (shot / grind / water / steam), time_ms, yield, target, dose, dose_measured, brew_t, bar, milk, milk_target, line,
+  line_ms, clock, weight, size, manual, boiler, settle, curve_n, curve_ms, captures, shots, lines, dismissed, cleared,
+  last_clear}; layout target `result_close`; scenarios `shot_result_persistent`, `shot_result_steam_line`,
+  `shot_result_water_line`, `shot_result_dismiss`, `shot_result_next_clears`, `shot_result_grind`,
+  `shot_result_water`, `shot_result_steam_alone`; UI self-test section *issue #15 persistent result*; previews 119–131.

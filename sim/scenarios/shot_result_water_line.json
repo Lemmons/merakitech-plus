@@ -1,6 +1,6 @@
 {
   "name": "shot_result_water_line",
-  "description": "issue #15: hot water after the shot ADDS a 'WATER <t> S' line to the shot result (it does not clear it); while the water runs the live WATER view takes over",
+  "description": "issue #15: hot water ALONE first gets its own WATER result (the brew START clears it); hot water after the shot then ADDS a 'WATER <t> S' line to the shot result (it does not clear or replace it); while the water runs the live WATER view takes over",
   "duration_s": 74,
   "ui_only": true,
   "events": [
@@ -38,10 +38,31 @@
   "expect": [
     {
       "kind": "state",
-      "path": "result.on",
+      "path": "result.kind",
       "t": 14,
       "window": 1.0,
+      "equals": "water"
+    },
+    {
+      "kind": "state",
+      "path": "result.shown",
+      "t": 14,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "result.on",
+      "t": 19,
+      "window": 1.0,
       "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "result.last_clear",
+      "t": 19,
+      "window": 1.0,
+      "equals": "brew"
     },
     {
       "kind": "state",

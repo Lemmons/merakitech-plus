@@ -4,12 +4,14 @@ All notable changes to Meraki+. Details (with evidence, frames and test figures)
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
 ## Unreleased — persistent shot result (issue #15)
-**The shot result stays on the screen until you close it.** Display only: no UART frame, frame-policy rule, guard or
-config write changed. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) §24.
+**The result of every activity (grind, brew, hot water, steam) stays on the screen until you close it.** Display only:
+no UART frame, frame-policy rule, guard or config write changed. Not yet verified on a machine. Details:
+[docs/ui-guide.md](docs/ui-guide.md) §24.
 ### On the machine
-- Shot result stays until you close it
-- Steam and water add a line to it
-- New shot, grind or sleep clears it
+- Grind/shot/water/steam results stay
+- Close a result with the X
+- Steam/water after a shot add a line
+- Next grind, shot or sleep clears it
 ### Changed
 - **The DONE view after a shot is now a frozen, persistent shot result** on HOME: chip *DONE · 16:34* /
   *FÆRDIG · 16:34* with a round ✕ (44 px touch area), the yield as the big number, *DONE IN 28.9 S · 1:2.0*, the
@@ -17,22 +19,30 @@ config write changed. Not yet verified on a machine. Details: [docs/ui-guide.md]
   icons with their targets stay as on HOME (tap = page, hold = start). Values are **captured when the brew ends**
   (before, the 8 s DONE showed the idle machine's live ≈BAR / FLOW): ≈BAR is the highest pressure held for 2 s, the
   dose is the grind measured since the previous shot (else the dose setting), the yield follows the post-drip for 5 s.
+- **Grind, hot water and steam get the same persistent result**, with the hero and stats of their own: a grind shows
+  the dose on the grind scale (*18.6 G*, *DONE IN 9.5 S*, *TIME · TARGET · SIZE*, its weight curve); hot water the
+  dispensed weight (*40.4 G*, *DONE IN 9.0 S*, *TIME · TARGET · BOILER*, *MAN.* for a manual run); steam the milk
+  temperature (*68.9°*, *DONE IN 30.2 S*, *TIME · BOILER · LEVEL*). The 8 s DONE after a grind or hot water is gone.
 - It stays **until the ✕, the next grind or brew starts, or the machine sleeps** — no timeout. While anything runs
   (or an error / offline / bean message is active) the normal live view takes over and the result returns afterwards.
-- **Steam and hot water no longer replace it:** when they end, *STEAM 41.3 S* (purple) or *WATER 9.0 S* /
-  *VAND 9.0 S* (blue) is added in the third stat field. Steam that ends during the brew is attached to the shot. A
-  wand purge shorter than 5 s changes nothing. Steam alone (no result showing) gets its own persistent result
-  (milk temperature, *DONE IN …*, time · boiler · level). Grind and hot water alone keep the 8 s DONE.
+- **Steam and hot water after a shot add a line instead of replacing it:** when they end, *STEAM 41.3 S* (purple) or
+  *WATER 9.0 S* / *VAND 9.0 S* (blue) is added in the third stat field. Steam that ends during the brew is attached to
+  the shot. A wand purge shorter than 5 s changes nothing. Without a shot result, a steam or hot-water run replaces the
+  previous result with its own. A grind / brew / water status glitch shorter than 0.6 s is ignored.
 ### Added
-- SIM state JSON `result` {…}, layout target `result_close`; scenarios `shot_result_persistent`,
-  `shot_result_steam_line`, `shot_result_water_line`, `shot_result_dismiss`, `shot_result_next_clears`; UI self-test
-  section *issue #15 persistent shot result*; previews 119–128.
+- SIM state JSON `result` {…, kind shot/grind/water/steam, weight, size, manual, boiler}, layout target
+  `result_close`; scenarios `shot_result_persistent`, `shot_result_steam_line`, `shot_result_water_line`,
+  `shot_result_dismiss`, `shot_result_next_clears`, `shot_result_grind`, `shot_result_water`,
+  `shot_result_steam_alone`; UI self-test section *issue #15 persistent result*; previews 119–131.
 ### Verification
-- UI self-test **625 / 0** EN and DA, also as a 32-bit ARM binary (ARMv7 container); the new section has 22 checks
-  and catches 7 mutants. New scenarios 31 + 23 + 23 + 18 + 20 checks; full E2E **59/59 EN and 59/59 DA** locally (no
-  retries), quick 5/5; `sim/selftest.py` 204/0; switcher, launcher, `test_upd` 145/145, installer all pass; hygiene +
-  bin/ drift OK (official zig 0.17.1; only `merakiplus`, `merakiplus_sim_arm` and the two host SIMs changed, version
-  string still 6.25). Not yet verified on a machine.
+- UI self-test **631 / 0** EN and DA, also as a 32-bit ARM binary (ARMv7 container); the section has 28 checks. It
+  caught 7 mutants in the first round, and the generalisation to all four activities adds 13 more, all killed (no
+  grind capture, water always/never a line, steam line on any result, no glitch guard, no grind settle, live grind
+  size / hero / water hero / boiler, manual ignored, no grind clear, an 8 s grind timeout). Scenarios: persistent 31,
+  steam_line 23, water_line 26, dismiss 18, next_clears 26, grind 32, water 29, steam_alone 27 checks; full E2E
+  **62/62 EN and 62/62 DA** locally (no retries), quick 5/5; `sim/selftest.py` 204/0; switcher, launcher,
+  `test_upd` 145/145, installer all pass; hygiene + bin/ drift OK (official zig 0.17.1; only `merakiplus`,
+  `merakiplus_sim_arm` and the two host SIMs changed, version string still 6.25). Not yet verified on a machine.
 
 ## [6.25] — 2026-11-26
 **Grinder: the measured grind size as a ruler, and a bean container message instead of *ASLEEP*.** Both are display-only

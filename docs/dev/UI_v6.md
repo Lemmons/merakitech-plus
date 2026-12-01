@@ -2565,11 +2565,59 @@ Gen 2 machine where Meraki+ v6.23 runs: removing the water tank showed *ERROR ·
    at FINE / middle / COARSE, mirrored orientation confirmed against the dial, bean container lifted → MANGLER, back →
    KLAR; 0 CRC errors, `config.json` byte-identical.
 
+## CHANGES-unreleased — persistent shot result (issue #15)
+
+**The result of every activity — shot, grind, hot water, steam — stays on HOME until it is dismissed** (display only; user-facing description in
+[ui-guide.md §24](../ui-guide.md#24-persistent-shot-result-unreleased-issue-15)). Design: proposal A of the issue #15
+review (HOME's own skeleton, frozen; the four icons + targets unchanged).
+
+1. **State:** `sres` (the result: kind `SRK_SHOT` / `SRK_GRIND` / `SRK_WATER` / `SRK_STEAM`, end time + wall clock,
+   duration, yield (= the weight for grind / water), target (water: 0 = MANUAL), dose (+ measured flag), brew setpoint,
+   held peak pressure, grind size, milk/target/boiler/level, the added line, a frozen curve of up to 640 samples in
+   `cmode` `SRM_SHOT` (pressure + weight) / `SRM_GRIND` (weight) / `SRM_MILK`) and `srt` (tracking). `sr_track()` runs in `ui_update()` after the phase tracking and works on **edges of
+   the main activity** (`sr_mk(phase_main)`: grind / brew / water — steam separately by `stm.kind`), so a brew that hands
+   over to concurrent steam (EXT → STEAM, both "active" for `act`) is still an end. A link gap is not an edge.
+2. **Capture (`sr_cap_shot`)** at the brew's end: duration from the brew's own start; the yield = `w_disp()` of the
+   latched source, then a running max for `SR_SETTLE_MS` 5 s (stops on a drop > 3 g = cup lifted, or any activity);
+   ≈BAR = the highest conditioned pressure held for `SR_PK_HOLD` 20 samples of in-brew history (plain max for a brew
+   shorter than that); dose = the grind measured since the previous shot (≤ 30 min, ≥ 1 g; the grind's running max
+   for 5 s) else `S_GRINDW`; the curve is copied from the history ring (`g_pd`/`g_wd`/`g_a`).
+3. **Lines / own results:** water end → `SRL_WATER` on a **shot** result, otherwise a **water result** (`sr_cap_water`:
+   the latched weight with the shot's post-drip running max, `wd.man`, the target, word 40); grind end → a **grind
+   result** (`sr_cap_grind`: `srt.gr_w10` = the measured dose, followed for 5 s, word 37, `S_GRINDW`, the weight curve);
+   steam end → `SRL_STEAM` on a shot result, held in `srt.st_*` and attached at capture when it ended during the brew;
+   otherwise a **steam result** (`sr_cap_steam`, milk running max for 12 s). A wand/unknown run < `SR_PURGE_MS` 5 s is
+   ignored (purge); AUTO always counts. A grind / brew / water phase shorter than `SR_GLITCH_MS` 0.6 s (a single
+   status sample) neither clears nor captures; the clear of a real grind / brew start comes 0.6 s after its edge
+   (`srt.clr`), invisible because the live view has taken over.
+4. **Clear:** grind start, brew start, `PH_SLEEP` or `V_OFF` (`SRC_*` in `last_clear`), and the ✕ (`T_SRX`,
+   `sr_dismiss()`: also ends the old 8 s DONE window, the ring fades from the result colour).
+5. **Shown (`sr_shown`)** when a result exists and `phase_main` is READY or HEAT, no steam, no pending start.
+   `home_model()` then overrides HOME's fields (`sr_model`: chip text `TX_H_DONE_AT`, `TX_H_DONE_RATIO`, `TX_ST_DOSE`,
+   `TX_ST_BREWT`, line labels `TX_ST_STEAMR` / `TX_ST_WATERR`), and `draw_home()` adds the ✕ in `W_CHIP` (the CRC pill
+   is not drawn on the result), `sr_chart()` in `W_CHART` and the tinted line pill in `W_STATS`. `act.ph` /
+   `phase_ui` are unchanged (the 8 s DONE still exists internally — the weight-source latch uses it).
+6. **Unchanged:** frames, frame policy, guards, `config.json`, the MCU contract. Grind and hot water alone no longer
+   show the 8 s DONE (only a lone wand purge does).
+7. **Tests:** UI self-test section *issue #15 persistent shot result* (22 checks; 7 mutants killed: steam replacing the
+   shot, water ignored, no sleep clear, live ≈BAR, no grind clear, a 2-min timeout, the live chart). Two v6.9 checks of
+   the live idle chart dismiss the result first. SIM state `result`, layout target `result_close`, scenarios
+   `shot_result_persistent`, `shot_result_steam_line`, `shot_result_water_line`, `shot_result_dismiss`,
+   `shot_result_next_clears`; previews 119–128 (`MERAKIPLUS_PV_RESULT_ONLY=1` renders only those).
+8. **All four activities (maintainer, PR #16 review):** the grind / water / steam-alone results above; `sr_model` adapts
+   hero + stats per kind (new string `TX_ST_TARGETR` TARGET / MÅL), `sr_chart` draws the grind's weight + target line.
+   Self-test checks for the grind result (values captured at the end, frozen against a lifted portafilter and a new
+   grind size, 10 min persistent, ✕), the water result (values, frozen, persistent, MANUAL = *MAN.* without a ring
+   marker), steam after a water result (own steam result), a grind start clearing a steam result, a purge leaving a
+   grind result, sleep clearing it, and the grind/water stat trios in the layout check. Scenarios `shot_result_grind`,
+   `shot_result_water`, `shot_result_steam_alone`; `shot_result_next_clears` and `shot_result_water_line` now expect
+   the grind / water results. Previews 129–131 (grind, water, manual water).
+
 ## Appendix A — string table (id / EN / DA)
 
 <!-- I18N-APPENDIX:BEGIN (generated by i18n_appendix.py — edit STR_TABLE in merakiplus.c, not here) -->
 
-**494 string ids × 2 languages** (54 are the same in EN and DA: units, proper names, technical words and commands). Class = the field the string is shown in; the self-test measures every classified string in both languages against the field's pixel budget (`-` = measured in its context by the layout tests). `%s`/`%d` are placeholders for numbers and names; text in `code font` inside a string is shown in lower case (paths, commands). Source: `round_v6/strings.tsv` (`--dump-strings`). The EN and DA columns are the UI's actual strings and are deliberately kept in both languages.
+**501 string ids × 2 languages** (54 are the same in EN and DA: units, proper names, technical words and commands). Class = the field the string is shown in; the self-test measures every classified string in both languages against the field's pixel budget (`-` = measured in its context by the layout tests). `%s`/`%d` are placeholders for numbers and names; text in `code font` inside a string is shown in lower case (paths, commands). Source: `round_v6/strings.tsv` (`--dump-strings`). The EN and DA columns are the UI's actual strings and are deliberately kept in both languages.
 
 
 **Units (identical in both languages)**
@@ -2805,6 +2853,8 @@ Gen 2 machine where Meraki+ v6.23 runs: removing the water tank showed *ERROR ·
 | `TX_H_AUTOSTOP_T` | home-sub | `STOPS AT %s°` | `STOPPER VED %s°` |
 | `TX_H_WAND_NOSTOP` | home-sub | `RELEASE THE WAND TO STOP` | `SLIP WAND FOR AT STOPPE` |
 | `TX_H_DONE_RISE` | home-sub | `DONE IN %s · RISES ≈%s° MORE` | `FÆRDIG PÅ %s · STIGER ≈%s° TIL` |
+| `TX_H_DONE_AT` | phase-chip | `DONE · %s` | `FÆRDIG · %s` |
+| `TX_H_DONE_RATIO` | home-sub | `DONE IN %s · 1:%s` | `FÆRDIG PÅ %s · 1:%s` |
 | `TX_H_NORESP` | home-sub | `NO CONNECTION TO THE MACHINE` | `INGEN FORBINDELSE TIL MASKINEN` |
 | `TX_H_WAKING` | home-sub | `WAKING UP…` | `VÅGNER…` |
 | `TX_H_HEATING_TO` | home-sub | `HEATING TO %s°` | `PÅ VEJ MOD %s°` |
@@ -2824,6 +2874,11 @@ Gen 2 machine where Meraki+ v6.23 runs: removing the water tank showed *ERROR ·
 | `TX_ST_BOILER` | - | `BOILER` | `KEDEL` |
 | `TX_ST_STEAMBOILER` | - | `STEAM` | `DAMP` |
 | `TX_ST_LEVEL` | - | `LEVEL` | `NIVEAU` |
+| `TX_ST_DOSE` | - | `DOSE` | `DOSIS` |
+| `TX_ST_BREWT` | - | `BREW TEMP` | `BRYGTEMP` |
+| `TX_ST_STEAMR` | - | `STEAM` | `DAMP` |
+| `TX_ST_WATERR` | - | `WATER` | `VAND` |
+| `TX_ST_TARGETR` | - | `TARGET` | `MÅL` |
 | `TX_ST_GROUP` | - | `GROUP` | `GRUPPE` |
 | `TX_ST_WEIGHT` | - | `WEIGHT` | `VÆGT` |
 | `TX_ST_MILK` | - | `MILK` | `MÆLK` |

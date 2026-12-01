@@ -150,14 +150,14 @@ self-test and the simulator E2E suite.
 
 | File | md5 (this repo) | Built with |
 |---|---|---|
-| `merakiplus` (V6.25) | `ac0fa84c83cd0ebbafc7672948e025a1` | `./build.sh` → `build/merakiplus` |
-| `merakiplus_sim_arm` (V6.25) | `7e0b4f53173496e3497171e4559d22ff` | `./build.sh` → `build/merakiplus_sim_arm` |
+| `merakiplus` (V6.25) | `016f409cc97c833c7c4d8462cead3d4f` | `./build.sh` → `build/merakiplus` |
+| `merakiplus_sim_arm` (V6.25) | `80834a67b5cc08b019075401b1761ce1` | `./build.sh` → `build/merakiplus_sim_arm` |
 | `merakiplus_snd` (V6.18.1) | `a7659c176b8ef78385b0b612a69e81ca` | `./build.sh` → `build/merakiplus_snd` |
 | `switcher` | `e02a463c16278545c04b8e4022b8369f` | `./build.sh` → `build/switcher` |
 | `tinj_hold` | `e9806fb92e9b8a7e506a34639173c648` | `./build.sh` → `build/tinj_hold` |
 | `keyinj` | `a0cbd4bc2a670abe0e250ec34a193843` | `./build.sh` → `build/keyinj` |
-| `merakiplus_sim-linux-x86_64` (V6.25) | `1531b1142b13e154591c06b3cdd5e436` | `zig cc -target x86_64-linux-musl -DMERAKIPLUS_SIM -O2 -static -s src/merakiplus.c -lm` |
-| `merakiplus_sim-macos-arm64` (V6.25) | `d49f022589fc10f73cd8d4c23fd5f8a4` | `zig cc -DMERAKIPLUS_SIM -O2 -s src/merakiplus.c -lm` (Mach-O builds are not bit-reproducible) |
+| `merakiplus_sim-linux-x86_64` (V6.25) | `97a117d282244bf57bad69b712daa0d4` | `zig cc -target x86_64-linux-musl -DMERAKIPLUS_SIM -O2 -static -s src/merakiplus.c -lm` |
+| `merakiplus_sim-macos-arm64` (V6.25) | `00fe1a83e67959fb8a8b0998ef97cf93` | `zig cc -DMERAKIPLUS_SIM -O2 -s src/merakiplus.c -lm` (Mach-O builds are not bit-reproducible) |
 
 The ARM builds above are reproducible: running `./build.sh` on the same sources with the **official**
 zig 0.17.1 release (the ziglang.org tarball CI installs) gives the same md5 on macOS and Linux,

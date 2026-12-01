@@ -3,6 +3,36 @@
 All notable changes to Meraki+. Details (with evidence, frames and test figures) are in
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
+## Unreleased — OTA phase 3 on-device fetch
+**Updates from the machine's own screen: SYSTEM › UPDATES (opt-in, default off, signed releases only).**
+Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Phase 3 — implemented).
+### On the machine
+- Updates from GitHub, on the screen
+- Signed releases only, you decide
+### Added
+- **SYSTEM › UPDATES** (row below DIAGNOSTICS): CHECK NOW asks GitHub for the newest signed release (manifest +
+  signature + these notes only, nothing on flash); the install view shows the notes and offers AT NEXT START (the
+  launcher starts it at the next power-on) or INSTALL NOW (exec-reload once the machine is idle). The download starts
+  only after that choice; never during an activity. A failed new version rolls back by itself (phase 1b).
+- **`merakiplus_upd check | install`**: HTTPS with BearSSL (third_party/bearssl, MIT) and 9 pinned root certificates
+  (keys/tls/), GitHub hosts only, ≤ 5 redirects, clock floor; Ed25519 signature + anti-downgrade before any asset;
+  streamed SHA-256 staging into rel/, state `pending` + `trial_seq` under ota/lock. URLs up to 4095 bytes (GitHub's
+  signed asset URLs are ~900 and vary per download). The updater ships in every release directory from now on (bin/,
+  release asset, installer).
+- **Anti-downgrade counts only healthy releases:** an on-device install raises `max_seq` only after the launcher has
+  committed it as healthy (`trial_seq` in ota/state; the computer installer applies the same rule). A release that was
+  rolled back is offered again and can be retried; older signed releases are still refused. The release that is
+  running is never offered or staged again, also while it is a trial the launcher has not committed yet (right after
+  INSTALL NOW): CHECK NOW says UP TO DATE (`--running`).
+- **`THIRD-PARTY-NOTICES`** (BearSSL, Zig standard library, musl — MIT): a release asset and built into the updater
+  (`merakiplus_upd notices`); `LICENSE` points to it and to `third_party/`. `tests/hygiene.py` locks the vendored
+  BearSSL to upstream commit 7bea48e (git tree hashes); `.gitattributes` marks `third_party/` as vendored.
+- **Weekly live canary** (`.github/workflows/live-canary.yml`, `tests/live_canary.py`): the updater against the real
+  GitHub with only the pinned roots (check, full install, signed-URL lengths); not part of the merge gate.
+- **Release notes on the machine:** every release (and every Unreleased block) carries a `### On the machine`
+  subsection (1–4 bullets, ≤ 36 ASCII characters), published as the signed asset `notes.txt`; hygiene, release.yml
+  and sign_release.py refuse a release without it.
+
 ## Unreleased — persistent shot result (issue #15)
 **The result of every activity (grind, brew, hot water, steam) stays on the screen until you close it.** Display only:
 no UART frame, frame-policy rule, guard or config write changed. Not yet verified on a machine. Details:
@@ -35,14 +65,15 @@ no UART frame, frame-policy rule, guard or config write changed. Not yet verifie
   `shot_result_dismiss`, `shot_result_next_clears`, `shot_result_grind`, `shot_result_water`,
   `shot_result_steam_alone`; UI self-test section *issue #15 persistent result*; previews 119–131.
 ### Verification
-- UI self-test **631 / 0** EN and DA, also as a 32-bit ARM binary (ARMv7 container); the section has 28 checks. It
-  caught 7 mutants in the first round, and the generalisation to all four activities adds 13 more, all killed (no
-  grind capture, water always/never a line, steam line on any result, no glitch guard, no grind settle, live grind
-  size / hero / water hero / boiler, manual ignored, no grind clear, an 8 s grind timeout). Scenarios: persistent 31,
-  steam_line 23, water_line 26, dismiss 18, next_clears 26, grind 32, water 29, steam_alone 27 checks; full E2E
-  **62/62 EN and 62/62 DA** locally (no retries), quick 5/5; `sim/selftest.py` 204/0; switcher, launcher,
-  `test_upd` 145/145, installer all pass; hygiene + bin/ drift OK (official zig 0.17.1; only `merakiplus`,
-  `merakiplus_sim_arm` and the two host SIMs changed, version string still 6.25). Not yet verified on a machine.
+- UI self-test **631 / 0** EN and DA (648 / 0 after merging with OTA phase 3), also as a 32-bit ARM binary (ARMv7
+  container); the section has 28 checks. It caught 7 mutants in the first round, and the generalisation to all four
+  activities adds 13 more, all killed (no grind capture, water always/never a line, steam line on any result, no
+  glitch guard, no grind settle, live grind size / hero / water hero / boiler, manual ignored, no grind clear, an 8 s
+  grind timeout). Scenarios: persistent 31, steam_line 23, water_line 26, dismiss 18, next_clears 26, grind 32, water
+  29, steam_alone 27 checks; full E2E **62/62 EN and 62/62 DA** locally (no retries), quick 5/5; `sim/selftest.py`
+  204/0; switcher, launcher, `test_upd` 145/145, installer all pass; hygiene + bin/ drift OK (official zig 0.17.1;
+  only `merakiplus`, `merakiplus_sim_arm` and the two host SIMs changed, version string still 6.25). Not yet verified
+  on a machine.
 
 ## [6.25] — 2026-11-26
 **Grinder: the measured grind size as a ruler, and a bean container message instead of *ASLEEP*.** Both are display-only

@@ -3,6 +3,9 @@
 All notable changes to Meraki+. Details (with evidence, frames and test figures) are in
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
+## Unreleased — CoffeeSense NFC read
+PLACEHOLDER
+
 ## Unreleased — OTA phase 3 on-device fetch
 **Updates from the machine's own screen: SYSTEM › UPDATES (opt-in, default off, signed releases only).**
 Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Phase 3 — implemented).

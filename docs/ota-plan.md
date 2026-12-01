@@ -788,7 +788,7 @@ current and older releases are refused) — on the host and as the static ARMv7 
 UI self-test section *OTA phase 3* (fake helper: default off, consent, busy gate, AT NEXT START / INSTALL NOW, errors,
 locks, progress, no inherited descriptor, EN + DA fit). Simulator scenarios `ota_update_consent`, `_declined`,
 `_older`, `_badsig`, `_offline`, `_redirect`: the UI SIM build runs the **real** updater (TEST build) through
-`sim/fixtures/ota/upd_sim.py` against the TLS stand-in. Previews 119–127. A live `build/merakiplus_upd_host check`
+`sim/fixtures/ota/upd_sim.py` against the TLS stand-in. Previews 132–140. A live `build/merakiplus_upd_host check`
 against the real GitHub (v6.25, two redirects, both pinned chains) passed on 2026-11-26.
 
 Deviations from the plan text above, all deliberate:

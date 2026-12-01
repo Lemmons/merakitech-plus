@@ -163,15 +163,15 @@ self-test and the simulator E2E suite.
 
 | File | md5 (this repo) | Built with |
 |---|---|---|
-| `merakiplus` (V6.25 + unreleased OTA phase 3) | `6121515bd1ecab2cec2da06d4b600634` | `./build.sh` → `build/merakiplus` |
-| `merakiplus_sim_arm` (V6.25 + unreleased) | `8cd4b88950c467d5609cdd19e01d543b` | `./build.sh` → `build/merakiplus_sim_arm` |
+| `merakiplus` (V6.25 + unreleased) | `e332d0bd158da9c4f186fe07c9a2a244` | `./build.sh` → `build/merakiplus` |
+| `merakiplus_sim_arm` (V6.25 + unreleased) | `7e78492efe5bf43a536593d7815fb058` | `./build.sh` → `build/merakiplus_sim_arm` |
 | `merakiplus_snd` (V6.18.1) | `a7659c176b8ef78385b0b612a69e81ca` | `./build.sh` → `build/merakiplus_snd` |
 | `switcher` | `e02a463c16278545c04b8e4022b8369f` | `./build.sh` → `build/switcher` |
 | `tinj_hold` | `e9806fb92e9b8a7e506a34639173c648` | `./build.sh` → `build/tinj_hold` |
 | `keyinj` | `a0cbd4bc2a670abe0e250ec34a193843` | `./build.sh` → `build/keyinj` |
 | `merakiplus_upd` (unreleased, OTA phase 3) | `24772e795f5e17c6d47967eca1dd4130` | `./build.sh` → `build/merakiplus_upd` |
-| `merakiplus_sim-linux-x86_64` (V6.25 + unreleased) | `286461c3c87a55e3db4e2b10920f4ce8` | `zig cc -target x86_64-linux-musl -DMERAKIPLUS_SIM -O2 -static -s src/merakiplus.c -lm` |
-| `merakiplus_sim-macos-arm64` (V6.25 + unreleased) | `b8116320e70cc1140b208f71a8b10008` | `zig cc -DMERAKIPLUS_SIM -O2 -s src/merakiplus.c -lm` (Mach-O builds are not bit-reproducible) |
+| `merakiplus_sim-linux-x86_64` (V6.25 + unreleased) | `186a3df932d261cb65dc06aa6a8cfc3a` | `zig cc -target x86_64-linux-musl -DMERAKIPLUS_SIM -O2 -static -s src/merakiplus.c -lm` |
+| `merakiplus_sim-macos-arm64` (V6.25 + unreleased) | `8a0539f8865ad5b2f1d7a1c45456a6cf` | `zig cc -DMERAKIPLUS_SIM -O2 -s src/merakiplus.c -lm` (Mach-O builds are not bit-reproducible) |
 
 The ARM builds above are reproducible: running `./build.sh` on the same sources with the **official**
 zig 0.17.1 release (the ziglang.org tarball CI installs) gives the same md5 on macOS and Linux,

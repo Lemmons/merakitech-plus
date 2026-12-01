@@ -15,8 +15,9 @@ MANIFEST in the installer's format, state pending + trial_seq with max_seq uncha
 ota/healthy removed, the launcher starts the trial), max_seq only after a healthy commit (a rolled-back trial is offered
 and installable again; after the commit it is current and older releases are refused), damaged downloads (tampered,
 truncated, oversize, a server that stalls mid-transfer, chunked), a helper killed mid-download and run again, changed
-release, trial in progress, no space, idempotent re-install, garbage collection (young directories kept), one run at a
-time, nothing written on flash by a check, and that production builds carry none of the test hooks.
+release, trial in progress, the running not yet committed trial is current and never staged again (--running), no space,
+idempotent re-install, garbage collection (young directories kept), one run at a time, nothing written on flash by a
+check, and that production builds carry none of the test hooks.
 """
 import hashlib
 import os
@@ -256,6 +257,26 @@ def scenario(run):
     def launcher_writes(**kv):                         # what the launcher writes (it keeps unknown lines: tests/test_launcher.py)
         lines = stf.read_text().splitlines()
         stf.write_text("".join((f"{l.split('=')[0]}={kv[l.split('=')[0]]}" if l.split("=")[0] in kv else l) + "\n" for l in lines))
+
+    print("== INSTALL NOW done: the new release runs as a trial that is not committed yet (PR #14 re-review N1) ==")
+    # the UI passes its own release (--running). AT NEXT START, not started: the running release is the old one -> still offered
+    rc, out, s = run(root, "check", "--running", "6.25-aaaaaaaa")
+    check("staged, not started (running = the old release): check --running still offers it (READY on the screen)",
+          rc == 0 and s.get("result") == "available", f"{rc} {s}")
+    launcher_writes(tries="1")                         # the launcher started the trial; ota/state still says current=<old>
+    healthy = root / "new_customer/merakiplus/ota/healthy"
+    healthy.write_text("ok\n")                         # ...and the new UI marked itself healthy; the commit comes at the next start
+    st0 = stf.read_text()
+    rc, out, s = run(root, "check", "--running", r26["name"])
+    check("running as a healthy, not yet committed trial: check --running <it> -> up to date (not offered as new)",
+          rc == 0 and s.get("result") == "current" and s.get("version") == "6.26", f"{rc} {s}")
+    n_before = len(srv.requests("merakiplus_upd?"))
+    rc, out, s = run(root, "install", "--version", "6.26", "--running", r26["name"])
+    check("...and install of the running release is refused (error current) without touching anything: ota/healthy kept, "
+          "ota/state unchanged (tries=1), nothing downloaded",
+          rc == EXIT["older"] and s.get("error") == "current" and "already running" in s.get("msg", "") and healthy.is_file()
+          and stf.read_text() == st0 and len(srv.requests("merakiplus_upd?")) == n_before, f"{rc} {s}")
+    healthy.unlink()
     launcher_writes(pending="", tries="0", last=f"rolled_back:{r26['name']}:crashloop")
     rc, out, s = run(root, "check")
     check("after a rollback: check -> available again (not 'current'): the rolled-back seq does not count",

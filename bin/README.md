@@ -21,10 +21,10 @@
 ## Provenance of the ARM binaries
 
 **Unreleased — OTA phase 3, on-device update fetch (no version bump; built with the V6.25 string):** `merakiplus`
-(`6121515b…`), `merakiplus_sim_arm` and the two host SIM builds rebuilt with the official zig 0.17.1 (SYSTEM › UPDATES:
+(`3e38d831…`, also contains the unreleased persistent result of issue #15), `merakiplus_sim_arm` and the two host SIM builds rebuilt with the official zig 0.17.1 (SYSTEM › UPDATES:
 CHECK NOW, the install view with the release's ultrashort notes, AT NEXT START / INSTALL NOW). **New: `merakiplus_upd`**
-(`24772e79…`, ~275 KB static ARMv7; review fixes 2026-11-27: 4 KiB URLs, max_seq after the healthy commit, built-in
-THIRD-PARTY-NOTICES), now shipped in every release directory: the phase 2 verifier plus HTTPS (BearSSL,
+(`36f3df75…`, ~275 KB static ARMv7; review fixes 2026-11-27: 4 KiB URLs, max_seq after the healthy commit, built-in
+THIRD-PARTY-NOTICES; 2026-12-01: the running release is never offered or staged again, `--running`), now shipped in every release directory: the phase 2 verifier plus HTTPS (BearSSL,
 `third_party/bearssl/`, pinned roots `keys/tls/`), `check` and `install`. `merakiplus_boot`, `merakiplus_snd`,
 `switcher`, `tinj_hold`, `keyinj`, `grab_shim.so` and `audio/` are byte-identical to v6.25. **Not yet verified on a
 machine** (hardware plan: docs/ota-plan.md, "Phase 3 — implemented"). Covered by `tests/test_ota_fetch.py` (local
@@ -163,15 +163,15 @@ self-test and the simulator E2E suite.
 
 | File | md5 (this repo) | Built with |
 |---|---|---|
-| `merakiplus` (V6.25 + unreleased) | `e332d0bd158da9c4f186fe07c9a2a244` | `./build.sh` → `build/merakiplus` |
-| `merakiplus_sim_arm` (V6.25 + unreleased) | `7e78492efe5bf43a536593d7815fb058` | `./build.sh` → `build/merakiplus_sim_arm` |
+| `merakiplus` (V6.25 + unreleased) | `3e38d831f60e99fd374bd7bbcb71cd1d` | `./build.sh` → `build/merakiplus` |
+| `merakiplus_sim_arm` (V6.25 + unreleased) | `ea7e8244b7e3b3eaefff527dad1a1f27` | `./build.sh` → `build/merakiplus_sim_arm` |
 | `merakiplus_snd` (V6.18.1) | `a7659c176b8ef78385b0b612a69e81ca` | `./build.sh` → `build/merakiplus_snd` |
 | `switcher` | `e02a463c16278545c04b8e4022b8369f` | `./build.sh` → `build/switcher` |
 | `tinj_hold` | `e9806fb92e9b8a7e506a34639173c648` | `./build.sh` → `build/tinj_hold` |
 | `keyinj` | `a0cbd4bc2a670abe0e250ec34a193843` | `./build.sh` → `build/keyinj` |
-| `merakiplus_upd` (unreleased, OTA phase 3) | `24772e795f5e17c6d47967eca1dd4130` | `./build.sh` → `build/merakiplus_upd` |
-| `merakiplus_sim-linux-x86_64` (V6.25 + unreleased) | `186a3df932d261cb65dc06aa6a8cfc3a` | `zig cc -target x86_64-linux-musl -DMERAKIPLUS_SIM -O2 -static -s src/merakiplus.c -lm` |
-| `merakiplus_sim-macos-arm64` (V6.25 + unreleased) | `8a0539f8865ad5b2f1d7a1c45456a6cf` | `zig cc -DMERAKIPLUS_SIM -O2 -s src/merakiplus.c -lm` (Mach-O builds are not bit-reproducible) |
+| `merakiplus_upd` (unreleased, OTA phase 3) | `36f3df7582877f3c2bc371d3222d128d` | `./build.sh` → `build/merakiplus_upd` |
+| `merakiplus_sim-linux-x86_64` (V6.25 + unreleased) | `54793ebf9547b0e8c62d780d4822fdce` | `zig cc -target x86_64-linux-musl -DMERAKIPLUS_SIM -O2 -static -s src/merakiplus.c -lm` |
+| `merakiplus_sim-macos-arm64` (V6.25 + unreleased) | `7338b5c26e996d7a72485a2692879937` | `zig cc -DMERAKIPLUS_SIM -O2 -s src/merakiplus.c -lm` (Mach-O builds are not bit-reproducible) |
 
 The ARM builds above are reproducible: running `./build.sh` on the same sources with the **official**
 zig 0.17.1 release (the ziglang.org tarball CI installs) gives the same md5 on macOS and Linux,

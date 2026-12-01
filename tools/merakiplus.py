@@ -71,12 +71,12 @@ RAW_AUDIO = "https://raw.githubusercontent.com/" + REPO + "/{ref}/audio/{name}"
 
 # md5 of the shipped device binaries in bin/ (kept in sync with bin/MD5SUMS by CI).
 BIN_MD5 = {
-    "merakiplus": "e332d0bd158da9c4f186fe07c9a2a244",
+    "merakiplus": "3e38d831f60e99fd374bd7bbcb71cd1d",
     "switcher": "e02a463c16278545c04b8e4022b8369f",
     "grab_shim.so": "c42076c807c54d477a5868977404186d",
     "merakiplus_snd": "a7659c176b8ef78385b0b612a69e81ca",
     "merakiplus_boot": "c0035acd75049bea2570a6ea99c4ab5d",
-    "merakiplus_upd": "24772e795f5e17c6d47967eca1dd4130",          # OTA phase 3: the on-device updater (in every release directory)
+    "merakiplus_upd": "36f3df7582877f3c2bc371d3222d128d",          # OTA phase 3: the on-device updater (in every release directory)
 }
 # v6.18: Meraki+'s own sounds (tools/gen_audio.py; docs/audio.md; v6.19: marimba / glockenspiel timbres) — installed next to the sound helper
 AUDIO_MD5 = {
@@ -87,12 +87,12 @@ AUDIO_MD5 = {
 # SHA-256 of the same files (docs/ota-plan.md phase 1a). Checked on the computer before upload, and on the display
 # when its busybox has sha256sum. md5 stays as well (the display always has md5sum; older docs/scripts quote it).
 BIN_SHA256 = {
-    "merakiplus": "066605c2e10643f3a50e7e84046326c34211cdb945566eddf570c9993d8f2733",
+    "merakiplus": "3a69cb49eb7261c376cf33e964c0267734577688b798ad7d348443a74542db13",
     "switcher": "6af721e297e8d13dedc9ad9c14bf39d925eb7d4cc7ae9fab49f99b428873d5bf",
     "grab_shim.so": "c02f61b53ec4613f04950966bcfab7e7aa2ad53dfe1035eae22a542861d268d7",
     "merakiplus_snd": "84c06c507a04d0c06ae9250a60405f10bcf05b105e481144869180fd30d479cb",
     "merakiplus_boot": "4cbcc5fb20469ba25b79ee1523b4639a2a81af84e96b996e97d2af0d535fd8ed",
-    "merakiplus_upd": "8b3949739f9066291ba64492d02c4f6fb651fda0b3b5597a1509a32cc51e1765",
+    "merakiplus_upd": "d1644c3a3d114f1ce74f363ad34bcdb3a85f7417167cb0735852d714590c61aa",
 }
 AUDIO_SHA256 = {
     "start.wav": "4633a9ecd800119732886e5255f404d76eb9743dda3ebdd2c270d5106650ff01",

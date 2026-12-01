@@ -4290,7 +4290,10 @@ static const char* upd_helper(void){
 }
 static int upd_have(void){ return access(upd_helper(),X_OK)==0; }
 static int upd_busy(void){ return upd.pid>0; }
-static int upd_avail(void){ return !strcmp(upd.result,"available")&&upd.version[0]; }
+static int upd_avail(void){
+    char rv[24],v[24]; ota_ver(ota.name,rv,sizeof rv); snprintf(v,sizeof v,"V%s",upd.version);
+    return !strcmp(upd.result,"available")&&upd.version[0]&&!(ota.name[0]&&!strcmp(rv,v));   /* never the version that is running */
+}
 /* a release the helper staged and the launcher has not started yet (state pending, not the running release) */
 static int upd_staged(void){ return ota.pend[0]&&strcmp(ota.pend,ota.name); }
 /* the install view is not possible (yet): helper missing, no launcher in slot B, this release on trial, the release needs another launcher */
@@ -4340,7 +4343,8 @@ static int upd_start(int op,int mode,ms_t now){
     snprintf(ver,sizeof ver,"%s",upd.version[0]?upd.version:"");
     if(op==UO_INSTALL&&!ver[0]){ size_t l=strcspn(ota.pend,"-"); snprintf(ver,sizeof ver,"%.*s",(int)(l<20?l:20),ota.pend); }
     char*av[10]; int k=0; av[k++]=h; av[k++]=(char*)(op==UO_CHECK?"check":"install"); av[k++]=(char*)"--status"; av[k++]=st;
-    if(op==UO_INSTALL){ av[k++]=(char*)"--version"; av[k++]=ver; if(ota.name[0]){ av[k++]=(char*)"--running"; av[k++]=ota.name; } }
+    if(op==UO_INSTALL){ av[k++]=(char*)"--version"; av[k++]=ver; }
+    if(ota.name[0]){ av[k++]=(char*)"--running"; av[k++]=ota.name; }   /* the running release is never offered or staged again (a fresh trial after INSTALL NOW) */
     av[k]=NULL;
     int pid=upd_spawn(av);
     if(pid<=0){ toast_show(TR(TX_T_UPD_FAIL),C_ERR,now); return 0; }
@@ -4353,7 +4357,7 @@ static int upd_err_tx(const char*e){
     static const struct { const char*k; short tx; } M[]={
         {"tls",TX_T_UPD_TLS},{"signature",TX_T_UPD_SIG},{"format",TX_T_UPD_SIG},{"older",TX_T_UPD_OLDER},{"asset",TX_T_UPD_HASH},
         {"truncated",TX_T_UPD_HASH},{"limit",TX_T_UPD_HASH},{"space",TX_T_UPD_SPACE},{"launcher",TX_T_UPD_LAUNCHER},{"trial",TX_T_UPD_TRIAL},
-        {"changed",TX_T_UPD_CHANGED},{"busy",TX_T_UPD_RUNNING},{"io",TX_T_UPD_FAIL},
+        {"changed",TX_T_UPD_CHANGED},{"busy",TX_T_UPD_RUNNING},{"io",TX_T_UPD_FAIL},{"current",TX_T_UPD_NONE},
         {"net",TX_T_UPD_NET},{"dns",TX_T_UPD_NET},{"timeout",TX_T_UPD_NET},{"http",TX_T_UPD_NET},{"notfound",TX_T_UPD_NET},{"redirect",TX_T_UPD_NET} };
     for(unsigned i=0;i<sizeof M/sizeof M[0];i++) if(!strcmp(e,M[i].k)) return M[i].tx;
     return TX_T_UPD_FAIL;
@@ -10010,7 +10014,7 @@ static void st_ota3(const char*dir){
     /* a stand-in for merakiplus_upd with the same CLI and status file; FAKE_MODE picks the outcome */
     int n=snprintf(sh,sizeof sh,
       "#!/bin/sh\nop=$1; shift; st=; ver=\n"
-      "while [ $# -gt 0 ]; do case \"$1\" in --status) st=$2; shift 2;; --version) ver=$2; shift 2;; *) shift 2;; esac; done\n"
+      "while [ $# -gt 0 ]; do case \"$1\" in --status) st=$2; shift 2;; --version) ver=$2; shift 2;; --running) run=$2; shift 2;; *) shift 2;; esac; done\n"
       "[ -e /dev/fd/9 ] && fd=open || fd=closed\n"
       "printf '%%s %%s fd9=%%s\\n' \"$op\" \"$ver\" \"$fd\" >> '%s'\n"
       "w(){ printf \"op=$op\\n$1\" > \"$st.tmp\"; mv \"$st.tmp\" \"$st\"; }\n"
@@ -10022,6 +10026,7 @@ static void st_ota3(const char*dir){
       "net.check) w 'state=fail\\nerror=net\\nmsg=cannot connect\\n'; exit 8;;\n"
       "sig.check) w 'state=fail\\nerror=signature\\nmsg=BAD SIGNATURE\\n'; exit 3;;\n"
       "older.check) w 'state=fail\\nerror=older\\n'; exit 5;;\n"
+      "running.check) [ \"$run\" = 6.99-abcdef12 ] && { w 'state=ok\\nresult=current\\nversion=6.99\\nseq=9\\n'; exit 0; }; w 'state=ok\\nresult=available\\nversion=6.99\\nseq=9\\n'; exit 0;;\n"
       "slow.install) w 'state=running\\nphase=download\\npct=42\\nversion=6.99\\n'; sleep 1; w 'state=fail\\nerror=asset\\n'; exit 6;;\n"
       "*.install) printf 'format=1\\ncurrent=6.25-aaaaaaaa\\nprevious=\\npending=6.99-abcdef12\\ntries=0\\nlast=\\nmax_seq=9\\n' > '%s'\n"
       "  w 'state=ok\\nresult=staged\\nversion=6.99\\nseq=9\\nname=6.99-abcdef12\\npct=100\\n'; exit 0;;\n"
@@ -10091,6 +10096,19 @@ static void st_ota3(const char*dir){
       SysT t; setenv("FAKE_MODE","net",1); activate(T_SAVE,sim_now); st_upd_wait(); sys_text(&t);
       st_check("check failures are graceful: NO CONNECTION TO GITHUB / UPDATE REJECTED: SIGNATURE / OLDER VERSION REFUSED; UP TO DATE / NO SIGNED RELEASE; nothing is offered; the status line says FAILED (amber)",
                ok&&strstr(t.status,TR(TX_UPD_R_FAIL))!=NULL&&t.c_status==C_WARN); }
+    /* right after INSTALL NOW the new release runs as a trial: ota/state still says current=<old>, pending=<new>, until the
+     * launcher commits it at its next start. CHECK NOW must call it UP TO DATE, and INSTALL NOW must not stage it again
+     * (that deletes ota/healthy and restarts the trial) — PR #14 re-review N1 */
+    { static const char ts[]="format=1\ncurrent=6.25-aaaaaaaa\nprevious=6.24-bbbbbbbb\npending=6.99-abcdef12\ntries=1\nlast=\nmax_seq=3\ntrial_seq=6.99-abcdef12 9\n";
+      put_bytes(sp,ts,(int)sizeof ts-1); ota_read_state(); memset(&upd,0,sizeof upd); char kn[sizeof ota.name]; snprintf(kn,sizeof kn,"%s",ota.name);
+      snprintf(ota.name,sizeof ota.name,"6.99-abcdef12"); unlink(lp);
+      setenv("FAKE_MODE","running",1); sys_open(X_UPD,sim_now); toast.dur=0; activate(T_SAVE,sim_now); st_upd_wait(); SysT t; sys_text(&t);
+      int c1=!strcmp(upd.result,"current")&&!upd_avail()&&!upd_staged()&&!strcmp(toast.msg,TR(TX_T_UPD_NONE))&&view==V_SYS&&xsel==X_UPD&&!strcmp(t.ok,TR(TX_UPD_B_CHECK));
+      setenv("FAKE_MODE","avail",1); toast.dur=0; activate(T_SAVE,sim_now); st_upd_wait();           /* a helper that still says 'available' for it */
+      int c2=!upd_avail()&&!strcmp(toast.msg,TR(TX_T_UPD_NONE))&&xsel==X_UPD;
+      int c3=!upd_start(UO_INSTALL,UM_NOW,sim_now)&&!upd_busy()&&st_upd_log_is(lp,"check  fd9=closed\ncheck  fd9=closed\n");
+      st_check("the new release running as a not yet committed trial (pending = the running release): CHECK NOW passes --running and says UP TO DATE; even an 'available' for that version is not offered; INSTALL NOW cannot start (ota/healthy stays)",c1&&c2&&c3);
+      snprintf(ota.name,sizeof ota.name,"%s",kn); put_bytes(sp,"format=1\ncurrent=6.25-aaaaaaaa\nprevious=\npending=\ntries=0\nlast=\nmax_seq=3\n",68); ota_read_state(); memset(&upd,0,sizeof upd); }
     { setenv("FAKE_MODE","avail",1); sys_open(X_UPD,sim_now); activate(T_SAVE,sim_now); st_upd_wait(); setenv("FAKE_MODE","slow",1); toast.dur=0; activate(T_SAVE,sim_now);
       for(int i=0;i<60&&strcmp(upd.phase,"download");i++){ usleep(10000); sim_run(260); }
       char pg[96]; SysT t; sys_text(&t); upd_summary(us,sizeof us); snprintf(pg,sizeof pg,TR(TX_UPD_P_DL),42); int busy_btn=upd_busy();

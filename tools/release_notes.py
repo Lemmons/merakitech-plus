@@ -53,13 +53,17 @@ class NotesError(ValueError):
 
 
 def device_lines(body):
-    """The 'On the machine' bullets of a CHANGELOG section (or an Unreleased block). Raises NotesError."""
+    """The 'On the machine' bullets of a CHANGELOG section (or an Unreleased block): exactly one subsection with
+    1..4 bullets. Raises NotesError."""
     lines, inside, found = [], False, False
     for ln in body.splitlines():
         if ln.startswith("### ") or ln.startswith("## "):
-            if inside:
-                break
             inside = ln.strip() == DEVICE_HEAD
+            if inside and found:
+                # e.g. two feature PRs' Unreleased blocks moved into one release section: taking only the first would
+                # silently drop the other's lines from notes.txt (PR #14 re-review N3)
+                raise NotesError(f"more than one '{DEVICE_HEAD}' subsection: a release has exactly one "
+                                 f"(merge them into 1..{DEVICE_MAX_LINES} shared bullets)")
             found = found or inside
             continue
         if inside and ln.strip():

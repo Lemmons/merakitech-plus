@@ -46,7 +46,8 @@ A release is an ordinary PR that additionally:
 - bumps `VERSION` in `tools/merakiplus.py` **and** `MERAKIPLUS_VERSION` in `src/merakiplus.c` (they must agree;
   `release.yml` refuses a mismatch),
 - moves the `Unreleased` entries in `CHANGELOG.md` into a `## [X.Y] — date` section (the release notes are taken
-  from it by `tools/release_notes.py`) and merges their **`### On the machine`** bullets into the section's own one:
+  from it by `tools/release_notes.py`) and merges their **`### On the machine`** bullets into the section's own one
+  (exactly one per release; `release_notes.py --device` refuses two, so lines are never dropped silently):
   **1–4 bullets, plain ASCII, at most 36 characters each** — the ultrashort notes the display shows in
   SYSTEM › UPDATES before INSTALL. They are published as the release asset `notes.txt` (covered by the signed
   manifest). `tests/hygiene.py` (CI), `release.yml` (`release_notes.py --device`) and `sign_release.py` refuse a

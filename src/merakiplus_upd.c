@@ -688,7 +688,15 @@ static void status_init(const char *op, const char *path)
     memset(&S, 0, sizeof S); S.op = op; S.state = "running"; S.path = path; S.result = ""; S.error = ""; S.blocked = "";
 }
 
-static int cmd_check(const char *status)
+/* the running release (the UI passes its own rel/ directory name): after INSTALL NOW it runs as a trial while ota/state
+ * still says current=<old> until the launcher commits it at its next start, and trial_seq does not count yet. It is the
+ * installed version all the same: never offer it as new, never stage it again (that would delete ota/healthy) */
+static int is_running(const char *running, const Manifest *m)
+{
+    char rv[16]; if (!running || !*running) return 0;
+    rel_version(running, rv, sizeof rv); return !strcmp(rv, m->version);
+}
+static int cmd_check(const char *status, const char *running)
 {
     status_init("check", status);
     if (run_lock() < 0) { fail(E_BUSY, "another update check or install is running"); return finish(E_BUSY, "busy"); }
@@ -702,7 +710,7 @@ static int cmd_check(const char *status)
     if (e) return finish(e, kind);
     char cv[16]; rel_version(st.cur, cv, sizeof cv);
     if (m.seq < st.max_seq) { fail(E_OLD, "OLDER VERSION REFUSED: seq %lld < %lld", m.seq, st.max_seq); return finish(E_OLD, "older"); }
-    if (m.seq == st.max_seq || !strcmp(cv, m.version)) { S.result = "current"; return finish(E_OK, ""); }
+    if (m.seq == st.max_seq || !strcmp(cv, m.version) || is_running(running, &m)) { S.result = "current"; return finish(E_OK, ""); }
     if (rel_entry(&m, "demo_v9") < 0) { fail(E_FMT, "the release has no UI"); return finish(E_FMT, "format"); }
     S.result = "available";
     if (!launcher_ok(&m)) S.blocked = "launcher";
@@ -853,6 +861,7 @@ static int cmd_install(const char *status, const char *want_ver, const char *run
     if (ui < 0) { fail(E_FMT, "the release has no UI"); return finish(E_FMT, "format"); }
     char hx[65]; jcpy(jget(ui, "sha256"), hx, sizeof hx);
     snprintf(S.name, sizeof S.name, "%s-%.8s", m.version, hx);
+    if (is_running(running, &m)) { fail(E_OLD, "v%s is already running (%s)", m.version, running); return finish(E_OLD, "current"); }
     int again = st.pend[0] && !strcmp(st.pend, S.name);                    /* staged before (AT NEXT START): idempotent */
     if (st.pend[0] && !again) { fail(E_BUSY, "release %s is on trial: wait until it is committed or rolled back", st.pend); return finish(E_BUSY, "trial"); }
     if (!again && m.seq <= st.max_seq) { fail(E_OLD, "OLDER VERSION REFUSED: seq %lld <= %lld", m.seq, st.max_seq); return finish(E_OLD, "older"); }
@@ -1006,14 +1015,14 @@ int main(int argc, char **argv)
         }
         setvbuf(stdout, NULL, _IOLBF, 0);
         signal(SIGPIPE, SIG_IGN);              /* a reset connection is an error to report (EPIPE), never a silent death */
-        if (argv[1][0] == 'c') return cmd_check(status);
+        if (argv[1][0] == 'c') return cmd_check(status, running);
         if (!ver || !is_version(ver)) goto usage;
         return cmd_install(status, ver, running);
     }
 usage:
     fprintf(stderr, "usage: merakiplus_upd --version | --selftest | keys | notices | sha256 FILE...\n"
                     "       merakiplus_upd verify MANIFEST SIG [--max-seq N] [--version V] [--assets DIR] [--release-dir DIR]\n"
-                    "       merakiplus_upd check [--status FILE]\n"
+                    "       merakiplus_upd check [--status FILE] [--running NAME]\n"
                     "       merakiplus_upd install --version V [--status FILE] [--running NAME]\n");
     return E_USAGE;
 }

@@ -21,7 +21,9 @@ Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Ph
   release asset, installer).
 - **Anti-downgrade counts only healthy releases:** an on-device install raises `max_seq` only after the launcher has
   committed it as healthy (`trial_seq` in ota/state; the computer installer applies the same rule). A release that was
-  rolled back is offered again and can be retried; older signed releases are still refused.
+  rolled back is offered again and can be retried; older signed releases are still refused. The release that is
+  running is never offered or staged again, also while it is a trial the launcher has not committed yet (right after
+  INSTALL NOW): CHECK NOW says UP TO DATE (`--running`).
 - **`THIRD-PARTY-NOTICES`** (BearSSL, Zig standard library, musl — MIT): a release asset and built into the updater
   (`merakiplus_upd notices`); `LICENSE` points to it and to `third_party/`. `tests/hygiene.py` locks the vendored
   BearSSL to upstream commit 7bea48e (git tree hashes); `.gitattributes` marks `third_party/` as vendored.

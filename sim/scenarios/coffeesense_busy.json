@@ -1,0 +1,123 @@
+{
+  "name": "coffeesense_busy",
+  "description": "CoffeeSense NFC busy guard: while a brew runs the poll gate is closed (state nfc.poll false) and a tag event is dropped with 'BUSY · TAP THE TAG AGAIN' — nothing is pushed, during the brew or after it (a tap is not queued).",
+  "duration_s": 44,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"ready\",\"chip\":\"0x92\",\"key\":\"stock\"}"
+    },
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 8,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"3B9C11F0\",\"pid\":\"11112222\",\"cs\":{\"pw\":190,\"bt\":92,\"bw\":38,\"n1\":\"Example Coffee\",\"n2\":\"Example Roaster\",\"o1\":\"Colombia\",\"o2\":\"\",\"o3\":\"\",\"f1\":\"Cocoa\",\"f2\":\"Cherry\",\"f3\":\"\",\"el\":\"1200\",\"pr\":\"3\",\"ct\":\"1\",\"rl\":\"3\",\"bgn\":\"1.1.1\"}}"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "nfc.poll",
+      "t": 1.6,
+      "window": 0.8,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "nfc.poll",
+      "t": 8,
+      "window": 1.5,
+      "equals": false
+    },
+    {
+      "kind": "toast",
+      "t": 8.4,
+      "window": 1.0,
+      "contains": "OPTAGET"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.busy",
+      "t": 9,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 4,
+      "t0": 5,
+      "t1": 43.5
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer",
+      "t": 40,
+      "window": 0.8,
+      "equals": null
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 40,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "nfc.poll",
+      "t": 42,
+      "window": 1.5,
+      "equals": true
+    },
+    {
+      "kind": "word",
+      "word": 4,
+      "t": 42,
+      "window": 1.5,
+      "value": 185
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t": 43,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "config",
+      "t": 43,
+      "field": "brewTemper",
+      "value": 870
+    },
+    {
+      "kind": "config",
+      "t": 43,
+      "field": "autoGrindWeight",
+      "value": 185
+    },
+    {
+      "kind": "config",
+      "t": 43,
+      "field": "autobrewWeight",
+      "value": 360
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    }
+  ]
+}

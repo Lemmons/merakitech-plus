@@ -1,0 +1,254 @@
+{
+  "name": "coffeesense_bad_tag",
+  "description": "CoffeeSense NFC bad tags: an unreadable MIFARE Classic tag, a non-MIFARE tag and a missing key each give their own toast and push nothing; a tag value outside the editor's range (85 °C -> 800 < 850) is skipped, not clamped (only word 4 and 23 are sent, the card says so); a tag with no usable value shows the card only; a malformed line is counted and ignored; 'absent' hides the NFC section.",
+  "duration_s": 22,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"ready\",\"chip\":\"0x92\",\"key\":\"stock\"}"
+    },
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"01020304\",\"err\":\"auth\"}"
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"other\",\"uid\":\"04A1B2C3D4E580\",\"sak\":\"00\"}"
+    },
+    {
+      "t": 6,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"01020304\",\"err\":\"nokey\"}"
+    },
+    {
+      "t": 8,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"3B9C11F0\",\"pid\":\"0badc0de\",\"cs\":{\"pw\":150,\"bt\":85,\"bw\":40,\"n1\":\"Low Temp\",\"n2\":\"Example Roaster\",\"o1\":\"Colombia\",\"o2\":\"\",\"o3\":\"\",\"f1\":\"Cocoa\",\"f2\":\"Cherry\",\"f3\":\"\",\"el\":\"1200\",\"pr\":\"3\",\"ct\":\"1\",\"rl\":\"3\",\"bgn\":\"1.1.1\"}}"
+    },
+    {
+      "t": 9,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "out-of-range"
+    },
+    {
+      "t": 11,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "close",
+      "ms": 90
+    },
+    {
+      "t": 13,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"3B9C11F0\",\"pid\":\"deadbeef\",\"cs\":{\"gs\":101,\"pw\":310,\"bt\":102,\"bw\":100,\"n1\":\"Too Much\",\"n2\":\"Example Roaster\",\"o1\":\"Colombia\",\"o2\":\"\",\"o3\":\"\",\"f1\":\"Cocoa\",\"f2\":\"Cherry\",\"f3\":\"\",\"el\":\"1200\",\"pr\":\"3\",\"ct\":\"1\",\"rl\":\"3\",\"bgn\":\"1.1.1\"}}"
+    },
+    {
+      "t": 14,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "no-usable-value"
+    },
+    {
+      "t": 15.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "back",
+      "ms": 90
+    },
+    {
+      "t": 17,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"cs\",\"pid\":"
+    },
+    {
+      "t": 18,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"absent\",\"why\":\"bus\"}"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "toast",
+      "t": 2.4,
+      "window": 1.0,
+      "contains": "TAG KAN IKKE LÆSES"
+    },
+    {
+      "kind": "toast",
+      "t": 4.4,
+      "window": 1.0,
+      "contains": "TAG UNDERSTØTTES IKKE"
+    },
+    {
+      "kind": "toast",
+      "t": 6.4,
+      "window": 1.0,
+      "contains": "INGEN TAG-NØGLE"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 1.5,
+      "t1": 7.8,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        150
+      ],
+      "t0": 8,
+      "t1": 9.5
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 23,
+      "words": [
+        400
+      ],
+      "t0": 8,
+      "t1": 9.5
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 11,
+      "t0": 7.5,
+      "t1": 21.5
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer.bt",
+      "t": 9.5,
+      "window": 0.8,
+      "equals": null
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer.d",
+      "t": 9.5,
+      "window": 0.8,
+      "equals": 150
+    },
+    {
+      "kind": "state",
+      "path": "shown.note",
+      "t": 9.2,
+      "window": 0.8,
+      "contains": "85°"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 9.2,
+      "window": 0.8,
+      "equals": "applied"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 14,
+      "window": 0.8,
+      "equals": "info"
+    },
+    {
+      "kind": "state",
+      "path": "shown.locked",
+      "t": 14,
+      "window": 0.8,
+      "equals": true
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 12.5,
+      "t1": 21.5,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bad",
+      "t": 17.5,
+      "window": 0.8,
+      "min": 1
+    },
+    {
+      "kind": "state",
+      "path": "nfc.state",
+      "t": 18.6,
+      "window": 0.8,
+      "equals": "absent"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.shown",
+      "t": 18.6,
+      "window": 0.8,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "nfc.errors",
+      "t": 18.6,
+      "window": 0.8,
+      "min": 3
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t": 21,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "config",
+      "t": 21,
+      "field": "brewTemper",
+      "value": 870
+    },
+    {
+      "kind": "config",
+      "t": 21,
+      "field": "autoGrindWeight",
+      "value": 185
+    },
+    {
+      "kind": "config",
+      "t": 21,
+      "field": "autobrewWeight",
+      "value": 360
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    }
+  ]
+}

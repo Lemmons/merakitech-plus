@@ -1,0 +1,179 @@
+{
+  "name": "coffeesense_ask_first",
+  "description": "CoffeeSense NFC: NFC TAGS = ASK FIRST (merakiplus's own presets file, no config write): a tap opens the card with APPLY and pushes nothing; APPLY sends the single-word frames; NFC TAGS = OFF ignores further tags.",
+  "duration_s": 18,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"ready\",\"chip\":\"0x92\",\"key\":\"stock\"}"
+    },
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "save",
+      "param": "nfc_tags",
+      "value": 2
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"3B9C11F0\",\"pid\":\"9c1f02ab\",\"cs\":{\"gs\":12,\"pw\":188,\"bt\":93,\"bw\":36,\"n1\":\"Example Coffee\",\"n2\":\"Example Roaster\",\"o1\":\"Colombia\",\"o2\":\"\",\"o3\":\"\",\"f1\":\"Cocoa\",\"f2\":\"Cherry\",\"f3\":\"\",\"el\":\"1200\",\"pr\":\"3\",\"ct\":\"1\",\"rl\":\"3\",\"bgn\":\"1.1.1\"}}"
+    },
+    {
+      "t": 5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "ask-first"
+    },
+    {
+      "t": 7,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 10.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "nfc_tags",
+      "value": 0
+    },
+    {
+      "t": 12.5,
+      "target": "ui",
+      "cmd": "nfc",
+      "line": "{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"3B9C11F0\",\"pid\":\"55556666\",\"cs\":{\"pw\":160,\"bt\":92,\"bw\":36,\"n1\":\"Example Coffee\",\"n2\":\"Example Roaster\",\"o1\":\"Colombia\",\"o2\":\"\",\"o3\":\"\",\"f1\":\"Cocoa\",\"f2\":\"Cherry\",\"f3\":\"\",\"el\":\"1200\",\"pr\":\"3\",\"ct\":\"1\",\"rl\":\"3\",\"bgn\":\"1.1.1\"}}"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "nfc.mode",
+      "t": 3,
+      "window": 0.8,
+      "equals": "ask"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.file",
+      "t": 3,
+      "window": 0.8,
+      "equals": "file"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 5,
+      "window": 0.8,
+      "equals": "ask"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 3.0,
+      "t1": 6.8,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        188
+      ],
+      "t0": 7,
+      "t1": 8.5
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 11,
+      "words": [
+        880
+      ],
+      "t0": 7,
+      "t1": 8.5
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 8.5,
+      "window": 0.8,
+      "equals": "applied"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.mode",
+      "t": 11.5,
+      "window": 0.8,
+      "equals": "off"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 11.0,
+      "t1": 17.5,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 16,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer.src",
+      "t": 16,
+      "window": 0.8,
+      "equals": "9c1f02ab"
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t": 17,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "config",
+      "t": 17,
+      "field": "brewTemper",
+      "value": 870
+    },
+    {
+      "kind": "config",
+      "t": 17,
+      "field": "autoGrindWeight",
+      "value": 185
+    },
+    {
+      "kind": "config",
+      "t": 17,
+      "field": "autobrewWeight",
+      "value": 360
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    }
+  ]
+}

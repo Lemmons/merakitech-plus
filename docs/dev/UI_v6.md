@@ -2613,11 +2613,58 @@ review (HOME's own skeleton, frozen; the four icons + targets unchanged).
    `shot_result_water`, `shot_result_steam_alone`; `shot_result_next_clears` and `shot_result_water_line` now expect
    the grind / water results. Previews 129–131 (grind, water, manual water).
 
+## CHANGES-unreleased — CoffeeSense NFC read (docs/nfc-plan.md phases 1b + 1c core)
+
+**Tap an existing CoffeeSense tag: the recipe is set, the bean card appears** (user-facing description:
+[ui-guide.md §26](../ui-guide.md#26-coffeesense-tags-unreleased)). The reader, the key and the decode live in the
+separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees decoded, sanitized fields.
+
+1. **Helper lifecycle (`nfc_step`, every loop):** started from the release directory (`ota.dir/merakiplus_nfc`; SIM /
+   preview: `MERAKIPLUS_NFC_BIN`) while NFC TAGS ≠ OFF and not on the splash, over a `socketpair` as its stdin/stdout
+   (no other fd inherited); `quit` + close when switched OFF, reaped with `waitpid` — no signal (the 0-`kill()` rule
+   holds). A helper that dies is restarted after 10/20/30/40 s, at most 5 times (DIAGNOSTICS: HELPER DOWN).
+2. **Poll gate (`nfc_want_poll`):** `poll on` only while NFC TAGS ≠ OFF, the machine is on, the view is HOME/a page/a
+   system view (not an open editor), no activity or pending start and no apply running; `poll off` otherwise.
+3. **Events (`nfc_line`):** the flat JSON reader (`js_parse`, moved out of the SIM-only section) parses `ready`,
+   `absent`, `busy`, `tag`, `gone`, `diag`; anything else is counted as bad. A `cs` tag → `NfcCard` (numbers must be
+   JSON integers; text: control bytes dropped, ≤ 64 bytes). Dedup: the same `pid` within 2 s is ignored; the first
+   event after a helper start whose `pid` equals the stored layer's `src` is a resting tag → nothing.
+4. **Tag recipe layer (`tagl`, own file `presets`: `nfc=` + `[tag]`):** `tag_cfgval` = stock's arithmetic (pw tenths →
+   S_GRINDW, bt × 10 − 50 → S_BREWT, bw × 10 → S_BREWW); `tag_ok` = inside SET's min/max and on its step grid, else the
+   field is skipped. `settings_load()` reads config.json, then `pre_load()`, then `tag_overlay()` puts the layer on
+   `SET[].val` (RAM only; `tagl.base` = config.json's value) — so rows, HOME, the boot push, the re-push and the
+   activity frames (grind word 4, brew word 11, the word-23 sync) all use it. A SAVE of one of the three rows writes
+   config.json as before and `tag_user_saved()` drops that field from the layer.
+5. **Apply (`tag_apply_begin` / `tag_step`):** guard `tag_guard` (read-only mode, config, link, power, activity, pending
+   start, write queue, SAVE, apply, open editor → `TX_TAG_BUSY`, dropped, not queued); ASK FIRST opens the card instead.
+   Only the words that differ from the mirror are pushed, one `setting_mcu_push` at a time (frame policy; never a start
+   word), each waiting for its ACK; a NACK/timeout rolls the pushed ones back (mirror value, else the effective value)
+   and toasts `TX_TAG_FAIL`. All ACKed → layer + card committed, file written, the card opens (`CV_APPLIED`, closes
+   after 8 s). No value usable → `CV_INFO` (BACK only). CLEAR = the same machine with the base values, then the layer is
+   removed.
+6. **UI:** `X_TAG` system view (title BEAN CARD, sub = roaster, hero lines name / origins / flavours / meta, status =
+   recipe with `(SET 88.0°)`, note = the first skipped field or GRINDER n, BACK + APPLY/CLEAR). `tag_fold()` maps tag
+   text to the stroke font (upper case, Latin diacritics → base letter, ÆØÅ ° · … kept, other scripts dropped).
+   SYSTEM section `SEC_NFC` (*COFFEESENSE*: S_NFC + BEAN CARD), hidden unless a reader answers or the mode is OFF.
+   DIAGNOSTICS block `DG_NFC` (READER, TAG KEY = source · FOUND/OK — never key bytes —, LAST TAG, READ · SET · ERRORS,
+   TAG RECIPE) between CONTROLLER and ABOUT. 71 new strings (one contiguous block, left out of the v6.17 string count).
+7. **SIM:** ctrl `{"cmd":"nfc","line":"<event line>"}`; state `nfc` (mode, state, shown, poll gate, key, keyst, counters,
+   `layer`, `card`); `save` param `nfc_tags`; layout `sec_nfc`, `bean_card`; scenarios `coffeesense_*` (sim/CONTRACT.md
+   addendum). Previews 141–146.
+8. **Tests:** UI self-test section *CoffeeSense NFC read* (22 checks: parser fuzz, stock arithmetic + single-word frames
+   only where the mirror differs, file layer, config.json md5 unchanged throughout, start frames + boot push use the
+   layer, dedup, resting tag at start, skip not clamp, no usable value, NACK rollback, busy guard + poll gate, ASK
+   FIRST, CLEAR, restart + hostile file, SAVE takes a field out, toasts, OFF, text folding, EN/DA pixel budgets, the
+   real spawn path with a stand-in helper incl. no fd leak and `quit`).
+9. **Deliberately not yet:** presets (1a beyond the tag layer: a SAVE while the layer is active writes config.json and
+   drops the field instead of becoming a tweak), bean-card backgrounds (1d), a tag sound, the HOME bean pill, the base
+   push before SWITCH TO ORIGINAL (stock's own next block write sends its values).
+
 ## Appendix A — string table (id / EN / DA)
 
 <!-- I18N-APPENDIX:BEGIN (generated by i18n_appendix.py — edit STR_TABLE in merakiplus.c, not here) -->
 
-**555 string ids × 2 languages** (55 are the same in EN and DA: units, proper names, technical words and commands). Class = the field the string is shown in; the self-test measures every classified string in both languages against the field's pixel budget (`-` = measured in its context by the layout tests). `%s`/`%d` are placeholders for numbers and names; text in `code font` inside a string is shown in lower case (paths, commands). Source: `round_v6/strings.tsv` (`--dump-strings`). The EN and DA columns are the UI's actual strings and are deliberately kept in both languages.
+**626 string ids × 2 languages** (69 are the same in EN and DA: units, proper names, technical words and commands). Class = the field the string is shown in; the self-test measures every classified string in both languages against the field's pixel budget (`-` = measured in its context by the layout tests). `%s`/`%d` are placeholders for numbers and names; text in `code font` inside a string is shown in lower case (paths, commands). Source: `round_v6/strings.tsv` (`--dump-strings`). The EN and DA columns are the UI's actual strings and are deliberately kept in both languages.
 
 
 **Units (identical in both languages)**
@@ -3349,6 +3396,112 @@ review (HOME's own skeleton, frozen; the four icons + targets unchanged).
 | `TX_DV_T_DST` | - | `%s · DST` | `%s · SOMMERTID` |
 | `TX_DV_T_STD` | - | `%s · STANDARD` | `%s · NORMALTID` |
 | `TX_DV_T_IDLE` | - | `%s · %d:%02d` | `%s · %d:%02d` |
+
+**Settings: row labels (SL), notes (SN) and hints (SH)**
+
+| id | class | EN | DA |
+|---|---|---|---|
+| `TX_SL_NFC` | - | `NFC TAGS` | `NFC-TAGS` |
+| `TX_SN_NFC` | note | `COFFEESENSE TAGS · RECIPE + BEAN CARD` | `COFFEESENSE-TAGS · OPSKRIFT + BØNNEKORT` |
+
+**Enum names**
+
+| id | class | EN | DA |
+|---|---|---|---|
+| `TX_E_NFC_TAP` | - | `APPLY ON TAP` | `BRUG VED TAP` |
+| `TX_E_NFC_ASK` | - | `ASK FIRST` | `SPØRG FØRST` |
+
+**Product, splash and pages**
+
+| id | class | EN | DA |
+|---|---|---|---|
+| `TX_SEC_NFC` | - | `COFFEESENSE` | `COFFEESENSE` |
+
+**SYSTEM: startup / UI choice (BOOT UI, lock reasons, help texts)**
+
+| id | class | EN | DA |
+|---|---|---|---|
+| `TX_X_TAG` | - | `BEAN CARD` | `BØNNEKORT` |
+| `TX_X_TAG_NONE` | row-sub | `NO TAG RECIPE` | `INGEN TAG-OPSKRIFT` |
+
+**Other**
+
+| id | class | EN | DA |
+|---|---|---|---|
+| `TX_TAG_TITLE` | - | `BEAN CARD` | `BØNNEKORT` |
+| `TX_TAG_NONE` | - | `NO TAG RECIPE` | `INGEN TAG-OPSKRIFT` |
+| `TX_TAG_HOLD` | note | `HOLD A COFFEESENSE TAG TO THE READER` | `HOLD ET COFFEESENSE-TAG TIL LÆSEREN` |
+| `TX_TAG_RECIPE` | status | `%s → %s · %s` | `%s → %s · %s` |
+| `TX_TAG_RECIPE_SET` | status | `%s → %s · %s (SET %s)` | `%s → %s · %s (SAT %s)` |
+| `TX_TAG_GRINDER` | note | `GRINDER %d` | `KVÆRN %d` |
+| `TX_TAG_NOGRIND` | note | `NO GRINDER SETTING` | `INGEN KVÆRN-INDSTILLING` |
+| `TX_TAG_RANGE` | note | `%s · OUT OF RANGE, NOT SET` | `%s · UDEN FOR OMRÅDE, IKKE SAT` |
+| `TX_TAG_F_DOSE` | - | `DOSE` | `DOSIS` |
+| `TX_TAG_F_TEMP` | - | `TEMP` | `TEMP` |
+| `TX_TAG_F_YIELD` | - | `YIELD` | `UDBYTTE` |
+| `TX_TAG_ELEV` | - | `%d M` | `%d M` |
+| `TX_TAG_PR1` | - | `NATURAL` | `NATURAL` |
+| `TX_TAG_PR2` | - | `PULPED NATURAL` | `PULPED NATURAL` |
+| `TX_TAG_PR3` | - | `WASHED` | `VASKET` |
+| `TX_TAG_PR4` | - | `SEMI-WASHED` | `HALVVASKET` |
+| `TX_TAG_PR5` | - | `HONEY` | `HONEY` |
+| `TX_TAG_PR7` | - | `SPECIAL` | `SPECIEL` |
+| `TX_TAG_CT0` | - | `BLEND` | `BLEND` |
+| `TX_TAG_CT1` | - | `SINGLE ORIGIN` | `SINGLE ORIGIN` |
+| `TX_TAG_RL1` | - | `VERY LIGHT` | `MEGET LYS` |
+| `TX_TAG_RL2` | - | `LIGHT` | `LYS` |
+| `TX_TAG_RL3` | - | `MEDIUM-LIGHT` | `MELLEMLYS` |
+| `TX_TAG_RL4` | - | `MEDIUM` | `MELLEM` |
+| `TX_TAG_RL5` | - | `MEDIUM-DARK` | `MELLEMMØRK` |
+| `TX_TAG_RL6` | - | `DARK` | `MØRK` |
+| `TX_TAG_RL7` | - | `VERY DARK` | `MEGET MØRK` |
+| `TX_TAG_B_APPLY` | button | `APPLY` | `ANVEND` |
+| `TX_TAG_B_CLEAR` | button | `CLEAR` | `RYD` |
+| `TX_TAG_F_TAP1` | foot-1 | `SET FOR MERAKI+ ONLY` | `SAT KUN FOR MERAKI+` |
+| `TX_TAG_F_TAP2` | foot-2 | `LIFT + TAP AGAIN TO RE-APPLY` | `LØFT + TAP IGEN = GENTAG` |
+| `TX_TAG_F_ASK1` | foot-1 | `NOTHING IS SET BEFORE APPLY` | `INTET SÆTTES FØR ANVEND` |
+| `TX_TAG_F_CLR1` | foot-1 | `CLEAR = BACK TO YOUR VALUES` | `RYD = TILBAGE TIL DINE VÆRDIER` |
+| `TX_TAG_F_INFO1` | foot-1 | `NO VALUE THE EDITOR ALLOWS` | `INGEN GYLDIG VÆRDI PÅ TAGGET` |
+| `TX_TAG_CLEARED` | toast | `TAG RECIPE CLEARED` | `TAG-OPSKRIFT RYDDET` |
+| `TX_TAG_FAIL` | toast | `TAG NOT APPLIED` | `TAG IKKE ANVENDT` |
+| `TX_TAG_BUSY` | toast | `BUSY · TAP THE TAG AGAIN` | `OPTAGET · HOLD TAGGET IGEN` |
+| `TX_TAG_UNREADABLE` | toast | `TAG NOT READABLE` | `TAG KAN IKKE LÆSES` |
+| `TX_TAG_UNSUPPORTED` | toast | `UNSUPPORTED TAG` | `TAG UNDERSTØTTES IKKE` |
+| `TX_TAG_NOKEY` | toast | `NO TAG KEY · SEE DIAGNOSTICS` | `INGEN TAG-NØGLE · SE DIAGNOSE` |
+
+**Guards and toasts**
+
+| id | class | EN | DA |
+|---|---|---|---|
+| `TX_T_NFC_SAVED` | toast | `NFC SETTING SAVED` | `NFC-INDSTILLING GEMT` |
+
+**DIAGNOSTICS (labels, values, full-width lines, ABOUT block)**
+
+| id | class | EN | DA |
+|---|---|---|---|
+| `TX_DG_NFCCAP` | full-line | `NFC · COFFEESENSE` | `NFC · COFFEESENSE` |
+| `TX_DL_NFC_READER` | diag-label | `READER` | `LÆSER` |
+| `TX_DL_NFC_KEY` | diag-label | `TAG KEY` | `TAG-NØGLE` |
+| `TX_DL_NFC_LAST` | diag-label | `LAST TAG` | `SIDSTE TAG` |
+| `TX_DL_NFC_COUNT` | diag-label | `READ · SET · ERRORS` | `LÆST · SAT · FEJL` |
+| `TX_DG_L_NFCREC` | full-line | `TAG RECIPE` | `TAG-OPSKRIFT` |
+| `TX_DV_NFC_READY` | diag-value | `READY · %s` | `KLAR · %s` |
+| `TX_DV_NFC_ABSENT` | diag-value | `NO READER` | `INGEN LÆSER` |
+| `TX_DV_NFC_GPIO` | diag-value | `GPIO0 OFF` | `GPIO0 FRA` |
+| `TX_DV_NFC_BUSY` | diag-value | `STOCK UI ACTIVE` | `STOCK-UI AKTIV` |
+| `TX_DV_NFC_NOHELPER` | diag-value | `NO HELPER` | `INGEN HJÆLPER` |
+| `TX_DV_NFC_DEAD` | diag-value | `HELPER DOWN` | `HJÆLPER NEDE` |
+| `TX_DV_NFC_START` | diag-value | `STARTING` | `STARTER` |
+| `TX_DV_NFC_KSTOCK` | diag-value | `STOCK` | `STOCK` |
+| `TX_DV_NFC_KVENDOR` | diag-value | `BACKUP` | `BACKUP` |
+| `TX_DV_NFC_KFILE` | diag-value | `FILE` | `FIL` |
+| `TX_DV_NFC_KFOUND` | diag-value | `FOUND` | `FUNDET` |
+| `TX_DV_NFC_KCONF` | diag-value | `OK` | `OK` |
+| `TX_DV_NFC_KNONE` | diag-value | `NOT FOUND` | `IKKE FUNDET` |
+| `TX_DV_NFC_LCS` | diag-value | `COFFEESENSE` | `COFFEESENSE` |
+| `TX_DV_NFC_LOTHER` | diag-value | `OTHER TAG` | `ANDET TAG` |
+| `TX_DV_NFC_LERR` | diag-value | `ERROR · %s` | `FEJL · %s` |
+| `TX_DV_NFC_NOREC` | full-line | `NONE · STOCK VALUES` | `INGEN · STOCK-VÆRDIER` |
 
 **Console (stdout on exit; ASCII)**
 

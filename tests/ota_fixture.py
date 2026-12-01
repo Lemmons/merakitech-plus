@@ -126,7 +126,7 @@ commonName = supplied
 
 
 # ------------------------------------------------------------------ releases
-FILLER = {"merakiplus": 3000, "merakiplus_snd": 900, "merakiplus_upd": 1500, "merakiplus_boot": 700, "switcher": 600,
+FILLER = {"merakiplus": 3000, "merakiplus_snd": 900, "merakiplus_upd": 1500, "merakiplus_nfc": 1100, "merakiplus_boot": 700, "switcher": 600,
           "grab_shim.so": 300}
 
 

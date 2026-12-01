@@ -1,0 +1,131 @@
+{
+  "name": "coffeesense_full_chain",
+  "description": "CoffeeSense NFC, full chain: the UI starts the REAL helper (fake-reader TEST build behind sim/fixtures/nfc/nfc_sim.py) — key lookup by symbol name in a synthetic stock program carrying the TEST key, chip model, MIFARE READ of tests/fixtures/nfc/example.mct, Base64/AES/JSON, the event, the UI's parser, single-word frames on mcu_sim (dose 18 g -> word 4 = 180, 93 °C -> word 11 = 880). The tag rests on the reader (no second read/apply), is lifted (gone) and tapped again (a new arrival: applied again, the controller already has the values -> no frame). No real key, no config write.",
+  "duration_s": 24,
+  "ui_only": true,
+  "ui_env": {
+    "MERAKIPLUS_NFC_BIN": "{sim}/fixtures/nfc/nfc_sim.py",
+    "MERAKIPLUS_NFC_SIM_TAGS": "2:example.mct 8:- 11:example.mct"
+  },
+  "events": [
+    {
+      "t": 9,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "bean-card-from-helper"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "nfc.state",
+      "t": 6,
+      "window": 3,
+      "equals": "ready"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.key",
+      "t": 6,
+      "window": 3,
+      "equals": "stock"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        180
+      ],
+      "t0": 2,
+      "t1": 11
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 11,
+      "words": [
+        880
+      ],
+      "t0": 2,
+      "t1": 11
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 23,
+      "t0": 1.5,
+      "t1": 23.5
+    },
+    {
+      "kind": "state",
+      "path": "nfc.keyst",
+      "t": 12,
+      "window": 1.5,
+      "equals": "confirmed"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer.d",
+      "t": 12,
+      "window": 1.5,
+      "equals": 180
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer.bt",
+      "t": 12,
+      "window": 1.5,
+      "equals": 880
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 11,
+      "window": 1.5,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 21,
+      "window": 2,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "nfc.cs",
+      "t": 21,
+      "window": 2,
+      "equals": 2
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 4,
+      "t0": 12.5,
+      "t1": 23.5
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t": 23,
+      "window": 1.5,
+      "equals": 0
+    },
+    {
+      "kind": "config",
+      "t": 23,
+      "field": "autoGrindWeight",
+      "value": 185
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    }
+  ]
+}

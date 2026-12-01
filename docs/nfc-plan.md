@@ -1,6 +1,8 @@
-# NFC — reverse findings and read-first plan (planning, not implemented)
+# NFC — reverse findings and read-first plan
 
-Status: **plan for review**. Nothing here is implemented. The tag format is documented in
+Status: **phase 1 core implemented (unreleased, not yet verified on a machine)** — the `merakiplus_nfc` helper (1b) and
+the apply / bean card / DIAGNOSTICS (1c); what exactly is in, what is deferred and the hardware test plan are in
+[§13](#13-implementation-status-unreleased). The rest of this document is the design it follows. The tag format is documented in
 [stock-coffeesense-nfc.md](stock-coffeesense-nfc.md); the preset model, the settings overlay and the file format are in
 [presets-spec.md](presets-spec.md). Addresses are virtual addresses in `demo_v9` (1.1.1-69, symbols and debug info kept).
 Confidence: **H** = proven from code; **M** = strong inference; **L** = guess.
@@ -715,3 +717,48 @@ ls -l /customer/nfc.json /customer/audio/nfc.mp3 /customer/imgs/nfc/
 for f in /customer/imgs/nfc/*.png; do echo "$f $(dd if=$f bs=1 skip=16 count=10 2>/dev/null | hexdump -C | head -1)"; done
 grep -c presetStore /customer/config.json
 ```
+
+## 13. Implementation status (unreleased)
+
+### 13.1 What is implemented
+
+| Plan item | Where | Notes |
+|---|---|---|
+| Helper §4: reader driver, poll/arrival, exclusivity guard, events, diag | `src/merakiplus_nfc.c` | Static ARMv7 in `bin/`, shipped in every release directory (installer, signed release). Stock = a process whose executable is `/customer/demo_v9` and that is not stopped (the UI's own rule), checked before every session. Every session: SoftReset, version read, stock's Type A register values (as data), WUPA, CL1/CL2, and at the end HLTA, Crypto1 off, antenna off, idle. One RF-free probe at start; otherwise the bus is touched only while the UI says `poll on`. gpio0 is read, never written |
+| §5.2 MIFARE Classic read-only | same | Key A `FFFFFFFFFFFF`, one authentication per sector 1..7, READ of the 20 data blocks. **No write, value-block or trailer command exists in the source**; the chip model in `tests/test_nfc.py` aborts on any such byte |
+| §5.3/§5.4 decode + normalization | same | Strict flat JSON parser, all 17 names, numbers as integers (`pw` in tenths), text sanitized, `bgn` regex. A 240-byte JSON (344 Base64 characters) also decodes: the block the 320-byte window cuts off is pure PKCS#7 padding, which stock does not check either |
+| §6 key provider | same | §6.2 exactly (symbol lookup, structure check, memory only, non-dumpable); fallbacks slot-B vendor backup and a user-supplied `nfc.key` (mode 0600, removed by `revert`). The build table (§6.3 row 2) is not implemented (no stripped build known) |
+| §5.5 apply as a tag recipe layer | `src/merakiplus.c` (`tagl`, `tag_*`) | `[tag]` block + `nfc=` line in `/new_customer/merakiplus/presets`; stock arithmetic; single-word frames only where the controller differs, with rollback; never `config.json`, never a start word |
+| §5.6 bean card (text) | `X_TAG` view | Text folded to the stroke font; labels for `pr`/`rl`/`ct` (process code 6 is not named, R7) |
+| §5.7 once per arrival | helper + UI | Helper: one read per arrival, presence polls while it rests, `gone` after 2 empty polls. UI: same payload within 2 s ignored; a resting tag at helper start that is the stored recipe does nothing |
+| `NFC TAGS` setting, DIAGNOSTICS → NFC | SYSTEM › COFFEESENSE, DIAGNOSTICS | The section is shown only when a reader answers (or the mode is OFF, so it can be switched back on) |
+| §9 tests | `tests/test_nfc.py`, UI self-test, `sim/scenarios/coffeesense_*`, `tests/hygiene.py` §13, `tools/check_no_vendor_key.py` | Fixtures under the published test key only; a full-chain scenario runs the real helper (fake-reader build) end to end in the simulator |
+
+### 13.2 Deliberate simplifications and what is deferred
+
+* **No preset engine yet (rest of 1a).** The layer is the tag only. A SAVE of DOSE / BREW TEMP / YIELD while it is active
+  writes `config.json` as before (the user's own edit) and takes that field out of the layer, instead of becoming a
+  tweak. A tag whose value is out of range leaves that field as it was (it is not reverted to `base`).
+* **SWITCH TO ORIGINAL** does not push `base` first (§4.5 of presets-spec): the stock UI's own next block write sends its
+  values. On return, the activity frames and the boot push carry the tag's values again.
+* **No HOME bean pill, no tag sound, no backgrounds (1d), no SAVE AS PRESET.** The card is reached from SYSTEM ›
+  COFFEESENSE › BEAN CARD.
+* **ASK FIRST** is implemented; **APPLY ON TAP** is the default (stock parity).
+
+### 13.3 Hardware verification plan (next machine session)
+
+Preconditions: the §12 read-only probe; at least one vendor tag, one roaster tag and one generator-written tag; Meraki+
+on a slot B boot, then in run.sh mode (stock SIGSTOPped). Steps V1–V14 of §9.3 apply unchanged; in addition:
+
+| # | Check | Pass when |
+|---|---|---|
+| HW1 | DIAGNOSTICS → NFC after start, on **Gen 1 and Gen 2** (H8) | *READY · 0x..* (record the VersionReg value, H1) or *NO READER* / *GPIO0 OFF*; nothing else on the bus misbehaves (touch, scale) |
+| HW2 | Key source on this machine's build (R1) | *TAG KEY = STOCK · FOUND*, then *· OK* after the first tag. Record the stock build (`md5sum /customer/demo_v9`, kept private) |
+| HW3 | Vendor tag, roaster tag, generator tag (R2) | Each decodes (*OK*), words 4/11/23 equal the stock baseline (V2/V3), the card text matches |
+| HW4 | Stock running (not paused) | *STOCK UI ACTIVE*; the helper never opens the bus (strace: no `/dev/i2c-1` open) |
+| HW5 | run.sh mode: Meraki+ reads while stock is stopped; after SWITCH TO ORIGINAL stock still reads tags (V9, H5) | Both work; no bus errors |
+| HW6 | Read time and shortest tap (H9) | A tap applies within ~1 s; a 1 h soak with a resting tag shows no further reads/applies |
+| HW7 | Phone read-back of every tag before/after (V11) | Byte-identical |
+
+Open questions carried: **R1** (key lookup on other firmware builds — two builds verified, both carry the same key),
+**R2** (do roaster and third-party tags use the same key — inferred, not yet shown), R3–R11 and H1–H9 as in §12.

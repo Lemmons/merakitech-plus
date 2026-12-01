@@ -3,6 +3,43 @@
 All notable changes to Meraki+. Details (with evidence, frames and test figures) are in
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
+## Unreleased — CoffeeSense NFC read
+**Tap an existing CoffeeSense tag: its recipe is set and its bean card appears — like the original UI, read-only, with
+no key material in this repository.** Not yet verified on a machine. Details: [docs/nfc-plan.md](docs/nfc-plan.md)
+(§13 — what is implemented, the hardware test plan) and [docs/ui-guide.md](docs/ui-guide.md) §26.
+### On the machine
+- Tap a CoffeeSense tag: recipe set
+- Bean card: name, origin, flavours
+- NFC TAGS setting: on, ask or off
+- Tags are only read, never written
+### Added
+- **`merakiplus_nfc`** (new helper, static ARMv7, shipped in every release directory): reads MIFARE Classic 1K tags on
+  the reader at `/dev/i2c-1` (0x3F) **read-only** — key A `FFFFFFFFFFFF`, blocks 4–29 without the sector trailers, one
+  authentication per sector; the source contains no write, value-block or trailer command, and a chip-model test fails
+  on any such byte. Base64 → AES-128-CBC → the 17-field JSON, normalized and sanitized. It only touches the reader while
+  the stock UI is stopped or absent (checked before every session), resets the chip every session, reads gpio0 but
+  never writes it, and reports each tag once per arrival.
+- **Key handling:** the payload key is looked up **at run time, by symbol name**, in the stock program already on the
+  machine (`/customer/demo_v9`, then the installer's slot-B vendor backup, then an optional user-supplied
+  `nfc.key`), checked structurally and kept in the helper's memory only. The repository contains the method, never
+  the key or anything derived from it; fixtures use a published test key, `tests/hygiene.py` enforces it and
+  `tools/check_no_vendor_key.py` scans a tree against a local stock binary. Legal rationale: docs/nfc-plan.md §6.4.
+- **Apply like stock, but safer:** dose ×10 → word 4, brew temperature ×10 − 50 → word 11 (stock's arithmetic), yield
+  ×10 → word 23, as single-word frames only where the controller differs, with rollback on a NACK; never a start word,
+  never `config.json`. The values form a *tag recipe* layer in Meraki+'s own `presets` file that survives a restart;
+  a value outside the editor's range is skipped (not clamped) and the card says so; a SAVE of one of the three rows
+  writes `config.json` as before and takes that field out of the layer; CLEAR restores `config.json`'s values.
+- **UI:** the bean card (name, roaster, origin, flavours, elevation · process · type · roast, the recipe with the
+  resulting BREW TEMP, the grinder recommendation), SYSTEM › COFFEESENSE (NFC TAGS = APPLY ON TAP / ASK FIRST / OFF,
+  BEAN CARD with CLEAR) — shown only when a reader answers — and DIAGNOSTICS › NFC · COFFEESENSE (reader, key source
+  and state — never the key — last tag, counters, the active recipe). EN + DA.
+- **Tests:** `tests/test_nfc.py` (helper: AES/Base64/JSON vectors, 31 fixtures, key provider incl. negatives, the
+  daemon against a chip model, key-secrecy scan), UI self-test section (22 checks, incl. `config.json` unchanged), six
+  `coffeesense_*` simulator scenarios (one runs the real helper against the chip model end to end), previews 141–146.
+### Not in this change (later phases)
+- Bean-card backgrounds from the machine's image directory (1d), a tag sound, the HOME bean pill, presets, own NDEF
+  cards. Switching to the original UI does not push the stock values first (its own next block write does).
+
 ## Unreleased — OTA phase 3 on-device fetch
 **Updates from the machine's own screen: SYSTEM › UPDATES (opt-in, default off, signed releases only).**
 Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Phase 3 — implemented).

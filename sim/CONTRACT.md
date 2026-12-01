@@ -545,3 +545,33 @@ The contract and ADDENDUM v6.4/v6.5/v6.6 (UI work stream) are unchanged. Full do
 * **merakiplus SIM build, state JSON `err`:** `null` while words 34/35/36 are all 0; otherwise `{"id": "<TX_ER_…>", "code": "E1|E2|E3|?"}` — the string id of HOME's error sub-line (`err_id()`, language-neutral) and the dimmed code. v6.24 adds `TX_ER_E3_TANK` (word 36 & `0x8000`), `TX_ER_E3_LOW` (word 36 & `0x0001`), `TX_ER_E2_NOFLOW` (word 35 & `0x8000`) after the existing ids; every other unmapped bit stays `TX_ER_UNKNOWN` / `?`.
 * **`fault_water_tank`** (`ui_only`, 22 s, 35 checks): `fault` events `e3 = 32768` (3–7 s), `e3 = 1` (10–13 s), `e2 = 32768` (16–19 s) via the existing `mcu_sim.py` fault injection; asserts `err.id` / `err.code`, `shown.sub` contains `TANK` (true in EN and DA) and never `UNKNOWN` / `UKENDT` while the tank is missing, `toast.id = TX_G_ERROR` for a brew start with no frame sent, READY + `err = null` after each fault. Fails against the v6.23 SIM build (22/35).
 * No runner, `mcu_sim.py` or timing change; `--quick` is unchanged.
+
+## ADDENDUM unreleased — CoffeeSense NFC read (ctrl `nfc`, state.nfc, `coffeesense_*`)
+
+**Applies to:** the merakiplus SIM build, `sim/fixtures/nfc/nfc_sim.py` (new) and six new scenarios. Everything is
+additive; the contract above, `mcu_sim.py` and the runner are unchanged. Background: [docs/nfc-plan.md §9.2 and
+§13](../docs/nfc-plan.md#13-implementation-status-unreleased).
+
+* **ctrl `nfc`** (event level): `{"cmd":"nfc","line":"<one merakiplus_nfc event line>"}` — the line goes through the
+  device's own parser (`nfc_line`), exactly as if the helper had printed it. Reply: `ok`, `state`, `layer` (bool),
+  `applying`. Event lines: `{"ev":"ready","chip":"0x92","key":"stock"}`, `{"ev":"absent","why":"bus"}`,
+  `{"ev":"busy","why":"stock"}`, `{"ev":"tag","kind":"cs","uid":…,"pid":"<8 hex>","cs":{gs,pw (tenths),bt,bw,n1…bgn}}`,
+  `{"ev":"tag","kind":"classic","err":"auth|read|b64|nokey|decode|fields"}`, `{"ev":"tag","kind":"other",…}`, `{"ev":"gone"}`.
+* **Full chain:** `ui_env` `MERAKIPLUS_NFC_BIN={sim}/fixtures/nfc/nfc_sim.py` makes the UI start the real helper's
+  fake-reader TEST build (`build/merakiplus_nfc_fake`, from `./build.sh host`) with a mock root in the sandbox (a
+  synthetic stock program carrying the published TEST key, gpio0 = 1). `MERAKIPLUS_NFC_SIM_TAGS="<s>:<fixture.mct|-> …"`
+  puts `tests/fixtures/nfc/<fixture>` on the reader / lifts it, in seconds after the helper's start. Without
+  `MERAKIPLUS_NFC_BIN` the SIM build starts no helper.
+* **State JSON `nfc`:** `mode` (`tap | ask | off`), `state` (`none | nohelper | starting | ready | absent | busy | dead`),
+  `shown` (SYSTEM › COFFEESENSE visible), `poll` (the poll gate), `helper_pid`, `chip`, `key`, `keyst`
+  (`found | confirmed | none`), `last`, counters `lines bad tags cs errors applied failed busy`, `applying`, `file`
+  (`default | file | session`), `layer` (`null` or `{src, name, d, bt, bw` (config units, `null` = not in the layer)`,
+  d_base, bt_base, bw_base}`), `card` (`null` or `{mode: ask|applied|stored|none|info, pid, name}` while the bean card is
+  on screen). `shown.x` is `"tag"` for the card view (with `title/hero/status/note/ok`).
+* **ctrl `save`** accepts `nfc_tags` (0 off, 1 apply on tap, 2 ask first; Meraki+'s own `presets` file, no config
+  write). **`layout`:** `sec_nfc` (section header, only while shown), `bean_card` (its row); the card view uses
+  `cancel` / `save` (APPLY or CLEAR) / `close`, and `back` when it is BACK-only. `page` `section` accepts `nfc`.
+* **Scenarios** (all `ui_only`): `coffeesense_read_apply` (20 s, 38 checks), `coffeesense_bean_card` (26 s, 32),
+  `coffeesense_busy` (44 s, 26), `coffeesense_bad_tag` (22 s, 35), `coffeesense_ask_first` (18 s, 28),
+  `coffeesense_full_chain` (24 s, 27; needs `build/merakiplus_nfc_fake`). Each checks the controller words / frames on
+  the `mcu_sim` side, that no start word is sent and that `config.json` is unchanged (`config_writes` 0). Green EN + DA.

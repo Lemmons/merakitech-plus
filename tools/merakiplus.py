@@ -71,12 +71,13 @@ RAW_AUDIO = "https://raw.githubusercontent.com/" + REPO + "/{ref}/audio/{name}"
 
 # md5 of the shipped device binaries in bin/ (kept in sync with bin/MD5SUMS by CI).
 BIN_MD5 = {
-    "merakiplus": "3e38d831f60e99fd374bd7bbcb71cd1d",
+    "merakiplus": "951ebacc113664e25aa2bd455e42256c",
     "switcher": "e02a463c16278545c04b8e4022b8369f",
     "grab_shim.so": "c42076c807c54d477a5868977404186d",
     "merakiplus_snd": "a7659c176b8ef78385b0b612a69e81ca",
     "merakiplus_boot": "c0035acd75049bea2570a6ea99c4ab5d",
     "merakiplus_upd": "36f3df7582877f3c2bc371d3222d128d",          # OTA phase 3: the on-device updater (in every release directory)
+    "merakiplus_nfc": "65242bf3eea64844f5e9393c184539c4",          # CoffeeSense NFC: the read-only tag reader (in every release directory)
 }
 # v6.18: Meraki+'s own sounds (tools/gen_audio.py; docs/audio.md; v6.19: marimba / glockenspiel timbres) — installed next to the sound helper
 AUDIO_MD5 = {
@@ -87,12 +88,13 @@ AUDIO_MD5 = {
 # SHA-256 of the same files (docs/ota-plan.md phase 1a). Checked on the computer before upload, and on the display
 # when its busybox has sha256sum. md5 stays as well (the display always has md5sum; older docs/scripts quote it).
 BIN_SHA256 = {
-    "merakiplus": "3a69cb49eb7261c376cf33e964c0267734577688b798ad7d348443a74542db13",
+    "merakiplus": "b762f109fec009213ba7ac18b13410cbcf6e882db04bd4cb531b8210934157b6",
     "switcher": "6af721e297e8d13dedc9ad9c14bf39d925eb7d4cc7ae9fab49f99b428873d5bf",
     "grab_shim.so": "c02f61b53ec4613f04950966bcfab7e7aa2ad53dfe1035eae22a542861d268d7",
     "merakiplus_snd": "84c06c507a04d0c06ae9250a60405f10bcf05b105e481144869180fd30d479cb",
     "merakiplus_boot": "4cbcc5fb20469ba25b79ee1523b4639a2a81af84e96b996e97d2af0d535fd8ed",
     "merakiplus_upd": "d1644c3a3d114f1ce74f363ad34bcdb3a85f7417167cb0735852d714590c61aa",
+    "merakiplus_nfc": "9033052917bde62f70f21556bf7c49ad0c0101e2b7f3dd50dbce9a831081cd39",
 }
 AUDIO_SHA256 = {
     "start.wav": "4633a9ecd800119732886e5255f404d76eb9743dda3ebdd2c270d5106650ff01",
@@ -118,6 +120,7 @@ SND_HELPER = OURDIR + "/merakiplus_snd"                 # v6.18: plays a sound v
 AUDIO_DIR = OURDIR + "/audio"                           # v6.18: start.wav, ready_extract.wav, ready_steam.wav
 SWITCHER, SHIM = BOOTDIR + "/switcher", BOOTDIR + "/grab_shim.so"
 # v6.21 (docs/ota-plan.md §5.2): release directories + the launcher's state
+NFC_KEY = OURDIR + "/nfc.key"                           # CoffeeSense NFC: an optional user-supplied key file (never shipped); revert removes it
 REL_DIR = OURDIR + "/rel"                               # rel/<version>-<sha8>/{demo_v9, merakiplus_snd, audio/, MANIFEST}
 OTA_DIR = OURDIR + "/ota"
 OTA_STATE = OTA_DIR + "/state"                          # the commit point: current / previous / pending / tries / last
@@ -1358,6 +1361,8 @@ def cmd_install(dev, o, args):
     check_arm_elf(snd, "merakiplus_snd")
     upd = get_binary("merakiplus_upd", args, o)                  # OTA phase 3: the on-device updater (SYSTEM > UPDATES)
     check_arm_elf(upd, "merakiplus_upd")
+    nfc = get_binary("merakiplus_nfc", args, o)                  # CoffeeSense NFC: the read-only tag reader (SYSTEM > NFC TAGS)
+    check_arm_elf(nfc, "merakiplus_nfc")
     boot = get_binary("merakiplus_boot", args, o)                # v6.21: the launcher (/new_customer/demo_v9)
     check_arm_elf(boot, "merakiplus_boot")
     sounds = {n: get_binary(n, args, o, sub="audio") for n in AUDIO_MD5}
@@ -1370,11 +1375,11 @@ def cmd_install(dev, o, args):
         check_arm_elf(extra["grab_shim.so"], "grab_shim.so", shared=True)
     # OTA phase 2: the release's signed manifest (Ed25519, offline key) must list every file we install
     max_seq = ota_max_seq(st["ota"])
-    signed = check_signed_release(args, o, {"merakiplus": merakiplus, "merakiplus_snd": snd, "merakiplus_upd": upd, "merakiplus_boot": boot,
+    signed = check_signed_release(args, o, {"merakiplus": merakiplus, "merakiplus_snd": snd, "merakiplus_upd": upd, "merakiplus_nfc": nfc, "merakiplus_boot": boot,
                                             **sounds, **extra}, max_seq)
     rel = rel_name(VERSION, merakiplus)
     rel_exe = f"{REL_DIR}/{rel}/demo_v9"
-    files = [("demo_v9", merakiplus), ("merakiplus_snd", snd), ("merakiplus_upd", upd)] + [("audio/" + n, b) for n, b in sounds.items()]
+    files = [("demo_v9", merakiplus), ("merakiplus_snd", snd), ("merakiplus_upd", upd), ("merakiplus_nfc", nfc)] + [("audio/" + n, b) for n, b in sounds.items()]
     man = manifest(VERSION, files)
     # free space: the new release + the launcher (+ its upload) + a migrated copy of the running build + margin
     need_kb = (sum(len(b) for _, b in files) * 2 + len(boot) * 2 + sum(map(len, extra.values()))) // 1024 + 512
@@ -1751,7 +1756,7 @@ def cmd_revert(dev, o, args):
         dev.w(f"rm -rf {dev.d(OURDIR)} {dev.d(LEGACY_DIR)} && sync")
         o.ok(f"{OURDIR} removed (backups, language file and settings backups included)")
     else:
-        dev.w(f"rm -f {dev.d(STAGE)} {dev.d(STATE)} {dev.d(SND_HELPER)} {dev.d(LAUNCHER_NEW)}; "
+        dev.w(f"rm -f {dev.d(STAGE)} {dev.d(STATE)} {dev.d(SND_HELPER)} {dev.d(LAUNCHER_NEW)} {dev.d(NFC_KEY)}; "
               f"rm -rf {dev.d(AUDIO_DIR)} {dev.d(REL_DIR)} {dev.d(OTA_DIR)}; sync")
         o.say(f"  backups kept in {BOOTDIR} (remove with --purge); the launcher's releases ({REL_DIR}), its state and "
               f"the sound player were removed")

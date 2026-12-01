@@ -148,6 +148,9 @@ def stock_a(srv, root):
           and not (root / mp.STAGE.lstrip("/")).exists())
     check("v6.18: sound helper installed in the release (md5-gated, executable)",
           snd.is_file() and md5f(snd) == mp.BIN_MD5["merakiplus_snd"] and (snd.stat().st_mode & 0o111) != 0)
+    nfc = root / mp.REL_DIR.lstrip("/") / REL / "merakiplus_nfc"
+    check("CoffeeSense NFC: the read-only tag reader installed in the release (md5-gated, executable)",
+          nfc.is_file() and md5f(nfc) == mp.BIN_MD5["merakiplus_nfc"] and (nfc.stat().st_mode & 0o111) != 0)
     check("v6.18: our three sounds installed, byte-identical to audio/",
           sorted(p.name for p in aud.iterdir()) == sorted(mp.AUDIO_MD5)
           and all(md5f(aud / n) == h and md5f(ROOT / "audio" / n) == h for n, h in mp.AUDIO_MD5.items()))

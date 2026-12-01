@@ -21,6 +21,11 @@
     of LICENSE.txt / README.txt (computed from the working tree) equal upstream's; nothing else is in third_party/;
     .gitattributes marks it linguist-vendored; THIRD-PARTY-NOTICES carries BearSSL's license and LICENSE points to it
 
+  * NFC key material (docs/nfc-plan.md §9.4): no tag dump (.mct/.mfd/.nfc) or nfc.key outside tests/fixtures/nfc/;
+    every ciphertext there decrypts under one of the PUBLISHED test keys (tools/gen_nfc_fixtures.py), which proves no
+    fixture was made with the real key; the helper source holds no 16-byte key-like constant outside its marked public
+    test-vector block
+
     python3 tests/hygiene.py --trust-anchors CHANGED.txt   advisory: list changed trust anchors (CI warning), exit 0
 """
 import hashlib
@@ -363,6 +368,49 @@ if "Monocypher is NOT used" not in _tpn or "Zig standard library" not in _tpn or
     fail("THIRD-PARTY-NOTICES must name the Zig standard library (Ed25519/SHA-256; not Monocypher) and musl")
 if "THIRD-PARTY-NOTICES" not in (ROOT / "LICENSE").read_text() or "third_party/" not in (ROOT / "LICENSE").read_text():
     fail("LICENSE's Scope section must point to third_party/ and THIRD-PARTY-NOTICES")
+
+# 13. NFC key material (docs/nfc-plan.md §6, §9.4). The CoffeeSense key is looked up at run time on the owner's machine and
+#     is never in the repository — nor is anything made with it (a real tag dump or export is a ciphertext under the real
+#     key, i.e. an offline guessing oracle). Tag dumps live only in tests/fixtures/nfc/ and are generated there with the
+#     published test keys; a fixture whose ciphertext does not decrypt under one of them cannot be ours.
+import gen_nfc_fixtures as _gnf  # noqa: E402
+_NFC_FIX = "tests/fixtures/nfc/"
+for p in files:
+    rel = p.relative_to(ROOT).as_posix()
+    if (p.suffix.lower() in (".mct", ".mfd", ".nfc") or p.name == "nfc.key") and not rel.startswith(_NFC_FIX):
+        fail(f"{rel}: NFC tag dumps / key files belong only in {_NFC_FIX} (generated with the test key)")
+    if p.name == "nfc.key":
+        fail(f"{rel}: a key file is never committed")
+for p in files:
+    rel = p.relative_to(ROOT).as_posix()
+    if not rel.startswith(_NFC_FIX) or p.suffix != ".mct":
+        continue
+    blocks = {}
+    sec = ln = 0
+    for line in p.read_text().splitlines():
+        if line.startswith("+Sector:"):
+            sec, ln = int(line[8:]), 0
+            continue
+        blocks[sec * 4 + ln] = bytes.fromhex(line.replace("-", "0"))
+        ln += 1
+    payload = b"".join(blocks.get(b, bytes(16)) for b in _gnf.DATA_BLOCKS).split(b"\0")[0]
+    try:
+        ct = __import__("base64").b64decode(payload, validate=True)
+    except Exception:
+        ct = b""
+    if len(ct) < 16:
+        continue                                               # no ciphertext at all (blank / bad Base64 cases)
+    def _ours(k):                                              # a JSON object with valid PKCS#7 padding under key k
+        pt = _gnf.cbc_decrypt(k, ct[:len(ct) // 16 * 16])
+        return pt.lstrip(b" \t\r\n").startswith(b"{") and 1 <= pt[-1] <= 16 and pt.endswith(bytes([pt[-1]]) * pt[-1])
+    if not any(_ours(k) for k in _gnf.PUBLIC_TEST_KEYS):
+        fail(f"{rel}: its ciphertext does not decrypt under a published test key — never commit a real tag dump")
+_KEYLIKE = re.compile(r"[0-9a-fA-F]{32}|\{\s*(?:(?:0x[0-9a-fA-F]{1,2}|\d{1,3}|'(?:\\.|[^'])')\s*,\s*){15,}")
+for _f in ("src/merakiplus_nfc.c", "src/merakiplus_nfc_fake.h"):
+    _t = (ROOT / _f).read_text() if (ROOT / _f).is_file() else ""
+    _t = re.sub(r"(?s)BEGIN PUBLIC TEST VECTORS.*?END PUBLIC TEST VECTORS", "", _t)
+    for m in _KEYLIKE.finditer(_t):
+        fail(f"{_f}: a 16-byte key-like constant outside the marked public test vectors ({m.group(0)[:12]}…)")
 
 print("HYGIENE: " + ("OK" if not fails else f"{len(fails)} problem(s)"))
 sys.exit(1 if fails else 0)

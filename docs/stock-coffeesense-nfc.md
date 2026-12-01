@@ -181,6 +181,9 @@ fills the window with no trailing NUL inside it. Acceptance at that exact bounda
 A local test reproduced the boundary. With the same encoding, 239 bytes of JSON produced 320 Base64 bytes
 and 240 bytes of JSON produced 344 Base64 bytes. A saved Paperbunker export also contained 344 Base64 bytes.
 Its payload extends into block 30 and later, past the read window of the analysed firmware.
+Note for readers of the window: a 240-byte JSON encrypts to 256 bytes, and the 16th block is pure PKCS#7 padding.
+The 320 Base64 characters in the window are exactly the first 240 ciphertext bytes, so such a payload still decodes when
+padding is not checked (stock does not check it; Meraki+'s reader behaves the same, [nfc-plan.md §13](nfc-plan.md#13-implementation-status-unreleased)).
 
 ### Generate an MCT file and write it to an existing tag
 

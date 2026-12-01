@@ -136,7 +136,7 @@ def run(work, arm):
     check("every asset listed with size + sha256", {e["name"] for e in m["assets"]} == set(assets)
           and all(re.fullmatch(r"[0-9a-f]{64}", e["sha256"]) for e in m["assets"]))
     check("release section = UI, sound helper, WAVs (like the installer's release directory)",
-          [e["name"] for e in m["release"]] == ["demo_v9", "merakiplus_snd", "merakiplus_upd"] + ["audio/" + n for n in st.AUDIO_ASSETS])
+          [e["name"] for e in m["release"]] == ["demo_v9", "merakiplus_snd", "merakiplus_upd", "merakiplus_nfc"] + ["audio/" + n for n in st.AUDIO_ASSETS])
     check("platform section = launcher, switcher, shim", sorted(e["src"] for e in m["platform"]) ==
           ["grab_shim.so", "merakiplus_boot", "switcher"])
     check("base_url pins the tag", m["base_url"].endswith(f"/releases/download/v{mp.VERSION}/"))

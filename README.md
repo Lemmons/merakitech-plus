@@ -388,6 +388,13 @@ Without `--persist` the machine starts the original UI. With `--persist`: see th
   anything, talks HTTPS only to GitHub with its own pinned root certificates ([keys/tls/](keys/tls/README.md)),
   sends no identifiers, opens no port and exits when done. A new version that fails rolls back by itself.
   Details: [docs/ota-plan.md](docs/ota-plan.md) (phase 3).
+- **CoffeeSense tags (unreleased, not yet verified on a machine):** the NFC helper (`merakiplus_nfc`) only **reads**
+  MIFARE Classic tags — it has no write command at all — and only while the stock UI is not using the reader. The
+  CoffeeSense payload key is **not in this repository**: the helper looks it up at run time in the stock program that
+  is already on your machine and keeps it in memory only (reasoning, incl. EU Software Directive art. 5(3)/6/8 —
+  not legal advice: [docs/nfc-plan.md §6.4](docs/nfc-plan.md#64-why-this-design-legal-and-hygiene-rationale)).
+  A tag can only set dose, brew temperature and yield within the editor's ranges, never starts anything and never
+  writes `config.json`. *SYSTEM › COFFEESENSE › NFC TAGS = OFF* switches the reader off.
 - **Meraki+ itself** opens no new network ports. Apart from the opt-in update check above it contacts no
   servers; its other network function is bringing up the display's Wi-Fi at boot from slot B (the same
   configuration the stock UI uses; the password is never logged).
@@ -485,8 +492,8 @@ description (including the gesture, the watchdog race and the OTA table) is in
 | [docs/time-scheduling.md](docs/time-scheduling.md) | Clock, 12/24 h, planned pre-heat (the controller's wake alarm) and auto off — stock semantics with addresses |
 | [docs/audio.md](docs/audio.md) | The stock UI's audio path (MI_AO, mm_player, the jingle and "pre-heat complete") and Meraki+'s per-boiler tones |
 | [docs/calibration.md](docs/calibration.md) | Pressure estimate, graph and weight conditioning |
-| [docs/presets-spec.md](docs/presets-spec.md) | *Planned:* presets (named recipe sets) — model, own file, UI, NDEF tag format; stock's preset system reversed |
-| [docs/nfc-plan.md](docs/nfc-plan.md) | *Planned:* the NFC reader reversed (bus, chip, stock tag format and flow) and the phased NFC plan |
+| [docs/presets-spec.md](docs/presets-spec.md) | *Planned:* presets (named recipe sets) and the settings overlay — model, own file, UI, the tag recipe layer, the optional NDEF card format; stock's preset system reversed |
+| [docs/nfc-plan.md](docs/nfc-plan.md) | NFC, read-first — the reader reversed (bus, chip, stock flow); **reading existing CoffeeSense tags is implemented (unreleased, not yet verified on a machine)**: read-only, key looked up on the machine at runtime and never in this repository; tests, hardware plan (§13) and later phases |
 | [docs/concurrent-brew-steam.md](docs/concurrent-brew-steam.md) | *Feasibility:* brewing and steaming at the same time — MCU/stock/Meraki+ evidence, sim result, hardware runbook |
 | [docs/integrations.md](docs/integrations.md) | *Design, not implemented:* a read-only data feed — shot records, local journal, MQTT and Home Assistant discovery; reach ranking, security review, coexistence with Meraki Companion |
 | [docs/ota-plan.md](docs/ota-plan.md) | *Planned:* secure updates — storage/tooling/vendor-OTA inventory, signed manifests, boot launcher with automatic rollback, phases and tests |

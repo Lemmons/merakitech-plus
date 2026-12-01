@@ -531,3 +531,29 @@ Toasts: *V6.26 AVAILABLE*, *UP TO DATE*, *NO SIGNED RELEASE FOUND*, *NO CONNECTI
 FAILED*, *UPDATE REJECTED: SIGNATURE*, *OLDER VERSION REFUSED*, *DOWNLOAD DAMAGED · TRY AGAIN*, *NOT ENOUGH SPACE*,
 *NOT WHILE THE MACHINE IS BUSY*, *V6.26 STARTS AT NEXT START*, *STARTING V6.26*. INSTALL NOW returns to HOME and the
 new version starts as soon as the machine is idle; AT NEXT START at the next power-on. Previews 132–140.
+
+## 26. CoffeeSense tags (unreleased)
+
+Machines with the NFC reader (an RC522-compatible reader on the display board) read the **CoffeeSense tags** made for the
+original UI — vendor and roaster tags, and tags written with the generators described in
+[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). Tags are **only read, never written**. Details and the key
+handling: [nfc-plan.md](nfc-plan.md) §5, §6 and §13.
+
+* **Tap a tag** (machine idle): dose, brew temperature and yield are set like the original UI sets them, and the
+  **bean card** opens — name, roaster, origin, flavours, elevation · process · type · roast, the recipe
+  (*18.8 G → 36 G · 93° (SET 88.0°)* — a tag's temperature is 5 °C above the BREW TEMP value it sets, exactly as on
+  stock) and *GRINDER 12* (a recommendation; the grinder is never changed). It closes after 8 s. A value the BREW / GRIND
+  editor could not set is **skipped, not clamped** (*TEMP 85° · OUT OF RANGE, NOT SET*).
+* **Once per tap:** a tag left on the reader is not applied again, so your later edits stay. Lift it and tap again to
+  re-apply. During a shot (or while an editor is open) the reader is not polled; a tap that arrives anyway gives
+  *BUSY · TAP THE TAG AGAIN*.
+* **Your stock settings are not changed:** the tag's values are Meraki+'s *tag recipe*, kept in its own file and
+  restored after a restart. Saving DOSE, BREW TEMP or YIELD yourself replaces that one value as before.
+* **SYSTEM › COFFEESENSE** (shown when a reader answers): **NFC TAGS** = *APPLY ON TAP* (default, like stock) /
+  *ASK FIRST* (the card opens with APPLY; nothing is set before you tap it) / *OFF* (the reader is not used).
+  **BEAN CARD** shows the active tag recipe with **CLEAR** (back to your own values).
+* Messages: *TAG NOT READABLE* (a MIFARE tag without a CoffeeSense recipe, or a read error), *UNSUPPORTED TAG* (other
+  tags, bank cards), *NO TAG KEY · SEE DIAGNOSTICS*, *TAG NOT APPLIED* (the controller did not confirm; nothing changed).
+* **DIAGNOSTICS › NFC · COFFEESENSE:** the reader (*READY · 0x92*, *NO READER*, *GPIO0 OFF*, *STOCK UI ACTIVE*), the tag
+  key's source and state (*STOCK · FOUND*, *… · OK* after the first good tag — never the key itself), the last tag,
+  counters and the active recipe. Previews 141–146.

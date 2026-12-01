@@ -234,6 +234,7 @@
 #include <sys/select.h>
 #include <sys/wait.h>
 #include <dirent.h>
+#include <sys/socket.h>   /* CoffeeSense NFC: the helper's socketpair (all build types) */
 /* v6.6: the time base — monotonic milliseconds in 64 bits (rationale and now_ms(): see "TIME BASE" below) */
 typedef int64_t ms_t;
 /* v6.4: three build types.
@@ -1848,6 +1849,78 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DV_T_DST, K0, "%s · DST", "%s · SOMMERTID") \
  X(TX_DV_T_STD, K0, "%s · STANDARD", "%s · NORMALTID") \
  X(TX_DV_T_IDLE, K0, "%s · %d:%02d", "%s · %d:%02d") \
+ /* CoffeeSense NFC read (docs/nfc-plan.md §5) — one contiguous block (TX_SL_NFC .. TX_DV_NFC_NOREC) */ \
+ X(TX_SL_NFC, K0, "NFC TAGS", "NFC-TAGS") \
+ X(TX_SN_NFC, KNOTE, "COFFEESENSE TAGS · RECIPE + BEAN CARD", "COFFEESENSE-TAGS · OPSKRIFT + BØNNEKORT") \
+ X(TX_E_NFC_TAP, K0, "APPLY ON TAP", "BRUG VED TAP") \
+ X(TX_E_NFC_ASK, K0, "ASK FIRST", "SPØRG FØRST") \
+ X(TX_SEC_NFC, K0, "COFFEESENSE", "COFFEESENSE") \
+ X(TX_X_TAG, K0, "BEAN CARD", "BØNNEKORT") \
+ X(TX_X_TAG_NONE, KXSUB, "NO TAG RECIPE", "INGEN TAG-OPSKRIFT") \
+ X(TX_TAG_TITLE, K0, "BEAN CARD", "BØNNEKORT") \
+ X(TX_TAG_NONE, K0, "NO TAG RECIPE", "INGEN TAG-OPSKRIFT") \
+ X(TX_TAG_HOLD, KNOTE, "HOLD A COFFEESENSE TAG TO THE READER", "HOLD ET COFFEESENSE-TAG TIL LÆSEREN") \
+ X(TX_TAG_RECIPE, KST, "%s → %s · %s", "%s → %s · %s") \
+ X(TX_TAG_RECIPE_SET, KST, "%s → %s · %s (SET %s)", "%s → %s · %s (SAT %s)") \
+ X(TX_TAG_GRINDER, KNOTE, "GRINDER %d", "KVÆRN %d") \
+ X(TX_TAG_NOGRIND, KNOTE, "NO GRINDER SETTING", "INGEN KVÆRN-INDSTILLING") \
+ X(TX_TAG_RANGE, KNOTE, "%s · OUT OF RANGE, NOT SET", "%s · UDEN FOR OMRÅDE, IKKE SAT") \
+ X(TX_TAG_F_DOSE, K0, "DOSE", "DOSIS") \
+ X(TX_TAG_F_TEMP, K0, "TEMP", "TEMP") \
+ X(TX_TAG_F_YIELD, K0, "YIELD", "UDBYTTE") \
+ X(TX_TAG_ELEV, K0, "%d M", "%d M") \
+ X(TX_TAG_PR1, K0, "NATURAL", "NATURAL") \
+ X(TX_TAG_PR2, K0, "PULPED NATURAL", "PULPED NATURAL") \
+ X(TX_TAG_PR3, K0, "WASHED", "VASKET") \
+ X(TX_TAG_PR4, K0, "SEMI-WASHED", "HALVVASKET") \
+ X(TX_TAG_PR5, K0, "HONEY", "HONEY") \
+ X(TX_TAG_PR7, K0, "SPECIAL", "SPECIEL") \
+ X(TX_TAG_CT0, K0, "BLEND", "BLEND") \
+ X(TX_TAG_CT1, K0, "SINGLE ORIGIN", "SINGLE ORIGIN") \
+ X(TX_TAG_RL1, K0, "VERY LIGHT", "MEGET LYS") \
+ X(TX_TAG_RL2, K0, "LIGHT", "LYS") \
+ X(TX_TAG_RL3, K0, "MEDIUM-LIGHT", "MELLEMLYS") \
+ X(TX_TAG_RL4, K0, "MEDIUM", "MELLEM") \
+ X(TX_TAG_RL5, K0, "MEDIUM-DARK", "MELLEMMØRK") \
+ X(TX_TAG_RL6, K0, "DARK", "MØRK") \
+ X(TX_TAG_RL7, K0, "VERY DARK", "MEGET MØRK") \
+ X(TX_TAG_B_APPLY, KBTN, "APPLY", "ANVEND") \
+ X(TX_TAG_B_CLEAR, KBTN, "CLEAR", "RYD") \
+ X(TX_TAG_F_TAP1, KF1, "SET FOR MERAKI+ ONLY", "SAT KUN FOR MERAKI+") \
+ X(TX_TAG_F_TAP2, KF2, "LIFT + TAP AGAIN TO RE-APPLY", "LØFT + TAP IGEN = GENTAG") \
+ X(TX_TAG_F_ASK1, KF1, "NOTHING IS SET BEFORE APPLY", "INTET SÆTTES FØR ANVEND") \
+ X(TX_TAG_F_CLR1, KF1, "CLEAR = BACK TO YOUR VALUES", "RYD = TILBAGE TIL DINE VÆRDIER") \
+ X(TX_TAG_F_INFO1, KF1, "NO VALUE THE EDITOR ALLOWS", "INGEN GYLDIG VÆRDI PÅ TAGGET") \
+ X(TX_TAG_CLEARED, KT, "TAG RECIPE CLEARED", "TAG-OPSKRIFT RYDDET") \
+ X(TX_TAG_FAIL, KT, "TAG NOT APPLIED", "TAG IKKE ANVENDT") \
+ X(TX_TAG_BUSY, KT, "BUSY · TAP THE TAG AGAIN", "OPTAGET · HOLD TAGGET IGEN") \
+ X(TX_TAG_UNREADABLE, KT, "TAG NOT READABLE", "TAG KAN IKKE LÆSES") \
+ X(TX_TAG_UNSUPPORTED, KT, "UNSUPPORTED TAG", "TAG UNDERSTØTTES IKKE") \
+ X(TX_TAG_NOKEY, KT, "NO TAG KEY · SEE DIAGNOSTICS", "INGEN TAG-NØGLE · SE DIAGNOSE") \
+ X(TX_T_NFC_SAVED, KT, "NFC SETTING SAVED", "NFC-INDSTILLING GEMT") \
+ X(TX_DG_NFCCAP, KDF, "NFC · COFFEESENSE", "NFC · COFFEESENSE") \
+ X(TX_DL_NFC_READER, KDL, "READER", "LÆSER") \
+ X(TX_DL_NFC_KEY, KDL, "TAG KEY", "TAG-NØGLE") \
+ X(TX_DL_NFC_LAST, KDL, "LAST TAG", "SIDSTE TAG") \
+ X(TX_DL_NFC_COUNT, KDL, "READ · SET · ERRORS", "LÆST · SAT · FEJL") \
+ X(TX_DG_L_NFCREC, KDF, "TAG RECIPE", "TAG-OPSKRIFT") \
+ X(TX_DV_NFC_READY, KDV, "READY · %s", "KLAR · %s") \
+ X(TX_DV_NFC_ABSENT, KDV, "NO READER", "INGEN LÆSER") \
+ X(TX_DV_NFC_GPIO, KDV, "GPIO0 OFF", "GPIO0 FRA") \
+ X(TX_DV_NFC_BUSY, KDV, "STOCK UI ACTIVE", "STOCK-UI AKTIV") \
+ X(TX_DV_NFC_NOHELPER, KDV, "NO HELPER", "INGEN HJÆLPER") \
+ X(TX_DV_NFC_DEAD, KDV, "HELPER DOWN", "HJÆLPER NEDE") \
+ X(TX_DV_NFC_START, KDV, "STARTING", "STARTER") \
+ X(TX_DV_NFC_KSTOCK, KDV, "STOCK", "STOCK") \
+ X(TX_DV_NFC_KVENDOR, KDV, "BACKUP", "BACKUP") \
+ X(TX_DV_NFC_KFILE, KDV, "FILE", "FIL") \
+ X(TX_DV_NFC_KFOUND, KDV, "FOUND", "FUNDET") \
+ X(TX_DV_NFC_KCONF, KDV, "OK", "OK") \
+ X(TX_DV_NFC_KNONE, KDV, "NOT FOUND", "IKKE FUNDET") \
+ X(TX_DV_NFC_LCS, KDV, "COFFEESENSE", "COFFEESENSE") \
+ X(TX_DV_NFC_LOTHER, KDV, "OTHER TAG", "ANDET TAG") \
+ X(TX_DV_NFC_LERR, KDV, "ERROR · %s", "FEJL · %s") \
+ X(TX_DV_NFC_NOREC, KDF, "NONE · STOCK VALUES", "INGEN · STOCK-VÆRDIER") \
  X(TX_O_SWITCHED, KCON, "== merakiplus: runtime switch B->A (user button): stock UI pid %d started from " SLOT_A_EXE "; merakiplus exits\n", "== merakiplus: runtime-skift B->A (bruger-knap): stock-UI pid %d startet fra " SLOT_A_EXE "; merakiplus afslutter\n") \
  X(TX_O_RESTART, KCON, "== merakiplus: STOCK UI NEEDS A RESTART OF demo_v9 FOR NEW VALUES:   kill $(pidof demo_v9)\n==        (config.json changed by merakiplus; the watchdog restarts it, the boot push syncs the controller)\n", "== merakiplus: STOCK-UI KRAEVER GENSTART AF demo_v9 FOR NYE VAERDIER:   kill $(pidof demo_v9)\n==        (config.json aendret af merakiplus; watchdog genstarter, boot-push synker controlleren)\n") \
  X(TX_O_CFGCHANGED, KCON, "== merakiplus: config.json changed %d time(s) - no paused stock UI is waiting; the next stock start reads it itself\n", "== merakiplus: config.json aendret %d gang(e) - intet pauset stock-UI venter; naeste stock-start laeser den selv\n") \
@@ -2263,6 +2336,7 @@ enum { M_NONE=0, M_W4, M_W23, M_W11, M_W112, M_W113, M_W114, M_W25, M_W14, M_W17
 #define SF_OWN    128 /* v6.16: own file (schedule) */
 #define SF_HHMM   256 /* v6.16: minutes after midnight, shown as hh:mm (12/24 h per timemode) */
 #define SF_SND    512 /* v6.18: own file (sound) */
+#define SF_NFC    1024 /* CoffeeSense NFC: own file (presets, header line nfc=) */
 typedef struct {
     const char *key; short label, unit;
     int tier, ptier, min, max, step, dec, kind;
@@ -2285,12 +2359,13 @@ static const short OPT_TUNIT[]={TX_U_F,TX_U_C};                         /* 0=°F
 static const short OPT_LANG[]={TX_LG_EN,TX_LG_DE,TX_LG_FR,TX_LG_IT,TX_LG_ES,TX_LG_PL,TX_LG_AR,TX_LG_ZHS,TX_LG_ZHT,TX_LG_KO,TX_LG_JA};   /* stock: index 0..10 [strings @0x166d84] */
 static const short OPT_UILANG[]={TX_UL_EN,TX_UL_DA};
 static const short OPT_SOUND[]={TX_E_OFF,TX_E_ON,TX_E_SND_STOCK};                  /* v6.18: 0 off, 1 Meraki+ tones, 2 the stock UI's own mp3 files (if present) */
-static const short OPT_SNDRDY[]={TX_E_OFF,TX_E_RDY_BREW,TX_E_RDY_STEAM,TX_E_RDY_BOTH};   /* v6.18: bit 0 = brew (extract) boiler, bit 1 = steam boiler */                    /* v6.3: = LANG_EN, LANG_DA */
+static const short OPT_SNDRDY[]={TX_E_OFF,TX_E_RDY_BREW,TX_E_RDY_STEAM,TX_E_RDY_BOTH};
+static const short OPT_NFC[]={TX_E_OFF,TX_E_NFC_TAP,TX_E_NFC_ASK};                   /* CoffeeSense NFC: 0 off (no helper), 1 apply on tap (stock parity), 2 ask first */   /* v6.18: bit 0 = brew (extract) boiler, bit 1 = steam boiler */                    /* v6.3: = LANG_EN, LANG_DA */
 _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA,"TX_UL_* must follow LANG_*");
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, NSET };   /* v6.16: + the time rows (merakiplus's own file); v6.18: + sound (own file) */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, NSET };   /* v6.16: + the time rows (merakiplus's own file); v6.18: + sound (own file) */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* v6.17: page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -2333,6 +2408,8 @@ static Setting SET[NSET]={
   *      config "volume" (S_VOL, shared with the stock UI, which caps it at 70 like merakiplus) ---- */
  [S_SOUND]    ={0,                    TX_SL_SOUND,     TX_NONE,  4,0,    0,   2,  1, 0,K_ENUM,OPT_SOUND, M_NONE,SF_SND,                   1,   2,TX_SN_SOUND,0},
  [S_SNDRDY]   ={0,                    TX_SL_SNDRDY,    TX_NONE,  4,0,    0,   3,  1, 0,K_ENUM,OPT_SNDRDY,M_NONE,SF_SND,                   3,   3,TX_SN_SNDRDY,0},
+ /* ---- CoffeeSense NFC read: merakiplus's OWN setting (presets file, header line nfc=), no config key, no MCU word ---- */
+ [S_NFC]      ={0,                    TX_SL_NFC,       TX_NONE,  4,0,    0,   2,  1, 0,K_ENUM,OPT_NFC,   M_NONE,SF_NFC,                   1,   2,TX_SN_NFC,0},
 };
 static const short TIER_NAME[5]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM,TX_PG_SYSTEM};   /* v6.17: the list pages' titles (page = SET[].tier) */
 static int sv(int i){ return SET[i].val; }
@@ -2625,6 +2702,170 @@ static int snd_cfg_save(void){
     if(cn!=n||memcmp(chk,d,n)||rename(tmp,snd_path)!=0){ unlink(tmp); sndc.src=SCS_SESSION; return 0; }
     fsync_dir(snd_path); sndc.src=SCS_FILE; return 1;
 }
+/* ---- JSON in: one flat object per line (the SIM ctrl socket and — CoffeeSense NFC — the merakiplus_nfc helper's events) ---- */
+typedef struct { const char*k; int kl; const char*v; int vl; char t; } JKV;   /* t: 's' string (without quotes), 'a' array, 'o' object, 'n' number/true/false/null */
+static const char* js_ws(const char*s){ while(*s==' '||*s=='\t'||*s=='\r'||*s=='\n') s++; return s; }
+static const char* js_strend(const char*s){ while(*s&&*s!='"'){ if(*s=='\\'&&s[1]) s++; s++; } return s; }   /* s points past the opening quote */
+static int js_parse(const char*s,JKV*kv,int max){
+    int n=0; s=js_ws(s); if(*s!='{') return -1; s++;
+    for(;;){
+        s=js_ws(s); if(*s=='}') return n; if(*s!='"') return -1;
+        const char*k=s+1,*ke=js_strend(k); if(!*ke) return -1;
+        s=js_ws(ke+1); if(*s!=':') return -1; s=js_ws(s+1);
+        JKV e={k,(int)(ke-k),s,0,'n'};
+        if(*s=='"'){ const char*ve=js_strend(s+1); if(!*ve) return -1; e.v=s+1; e.vl=(int)(ve-s-1); e.t='s'; s=ve+1; }
+        else if(*s=='['||*s=='{'){ int d=0; const char*q=s; e.t=(*s=='[')?'a':'o';
+            for(;*q;q++){ if(*q=='"'){ q=js_strend(q+1); if(!*q) return -1; } else if(*q=='['||*q=='{') d++; else if(*q==']'||*q=='}'){ if(--d==0){ q++; break; } } }
+            if(d) return -1; e.vl=(int)(q-s); s=q; }
+        else { const char*q=s; while(*q&&*q!=','&&*q!='}'&&*q!=' '&&*q!='\r'&&*q!='\n') q++; e.vl=(int)(q-s); s=q; }
+        if(n<max) kv[n++]=e;
+        s=js_ws(s); if(*s==','){ s++; continue; } if(*s=='}') return n; return -1;
+    }
+}
+static const JKV* js_get(const JKV*kv,int n,const char*key){ int L=(int)strlen(key); for(int i=0;i<n;i++) if(kv[i].kl==L&&!memcmp(kv[i].k,key,L)) return &kv[i]; return NULL; }
+static int js_str(const JKV*kv,int n,const char*key,char*out,size_t on){
+    const JKV*e=js_get(kv,n,key); out[0]=0; if(!e||e->t!='s') return 0;
+    size_t o=0; for(int i=0;i<e->vl&&o+1<on;i++){ char c=e->v[i];
+        if(c=='\\'&&i+1<e->vl){ c=e->v[++i]; if(c=='n') c='\n'; else if(c=='t') c='\t'; else if(c=='u'&&i+4<e->vl){ char h[5]; memcpy(h,e->v+i+1,4); h[4]=0; c=(char)strtol(h,NULL,16); i+=4; } }
+        out[o++]=c; }
+    out[o]=0; return 1;
+}
+
+/* ================= CoffeeSense NFC: the tag recipe layer + the NFC TAGS mode (docs/nfc-plan.md §5.5, presets-spec.md §4.6/§5) =================
+ * Both live in merakiplus's OWN file /new_customer/merakiplus/presets (the format presets-spec.md §5 defines). Until the preset engine
+ * (phase 1a) lands, only the header line `nfc=` and the `[tag]` block are read and written; other lines are not kept.
+ * A tapped CoffeeSense tag NEVER writes config.json. Its dose / brew temperature / yield become an in-RAM overlay on SET[].val that
+ * settings_load() re-applies after every config read (tag_overlay), so the rows, HOME, the boot push, the re-push and the activity start
+ * frames (grind = word 4, brew = word 11 + the word-23 sync) all use the tag's values, while config.json keeps the stock values (`base`).
+ * A later SAVE of one of the three rows writes config.json as before and drops that field from the layer (the newer edit wins).
+ * The tag's values are converted with stock's arithmetic (§2.3: dose ×10, brew temp ×10 − 50, yield ×10) and must be values the editor
+ * could set (the SET range + step) — anything else is SKIPPED, not clamped, and the bean card says so. */
+enum { NFM_OFF=0, NFM_TAP, NFM_ASK };
+static const char*const NFM_KEY[3]={"off","tap","ask"};
+enum { CT_N1=0, CT_N2, CT_O1, CT_O2, CT_O3, CT_F1, CT_F2, CT_F3, CT_EL, CT_PR, CT_CT, CT_RL, CT_BGN, NCT };
+static const char*const CT_KEY[NCT]={"n1","n2","o1","o2","o3","f1","f2","f3","el","pr","ct","rl","bgn"};
+#define NFC_TXT 68                     /* the helper cuts every text field to 64 bytes (+ headroom for fit_text's "…") */
+/* a bean card. Numbers as the helper normalized them (gs, bt, bw whole units; pw tenths of a gram); -1 = missing / not a number */
+typedef struct { int valid, gs, pw, bt, bw; char pid[12], uid[24], t[NCT][NFC_TXT]; } NfcCard;
+#define NTF 3
+static const int TAG_SI[NTF]={S_GRINDW,S_BREWT,S_BREWW};
+static const int TAG_W[NTF]={4,11,23};
+static const char*const TAG_FK[NTF]={"d","bt","bw"};
+static struct { int on, has[NTF], val[NTF], base[NTF]; char src[12]; NfcCard card; } tagl;   /* base = the config.json value under the overlay */
+static char pre_path[256]="/new_customer/merakiplus/presets";
+static struct { int mode, src; } nfcc={NFM_TAP,SCS_DEFAULT};
+static void card_clear(NfcCard*c){ memset(c,0,sizeof *c); c->gs=c->pw=c->bt=c->bw=-1; }
+/* tag value -> config units (stock arithmetic); -1 = no value */
+static int tag_cfgval(const NfcCard*c,int k){
+    int v= k==0? c->pw : (k==1? c->bt : c->bw);
+    if(v<0||v>100000) return -1;
+    return k==0? v : (k==1? v*10-50 : v*10);
+}
+/* usable = exactly what the editor row could set: inside SET's interval and on its step grid */
+static int tag_ok(const NfcCard*c,int k){
+    int v=tag_cfgval(c,k); const Setting*s=&SET[TAG_SI[k]];
+    return v>=0&&v>=s->min&&v<=s->max&&(v-s->min)%s->step==0;
+}
+/* a text value from the helper or the file: control bytes dropped, at most 64 bytes, cut on a UTF-8 boundary */
+static void card_text(char*o,const char*s){
+    size_t n=0; for(;*s&&n<64;s++){ unsigned char c=(unsigned char)*s; if(c<32||c==127) continue; o[n++]=(char)c; }
+    o[n]=0; utf8_trim(o);
+}
+static int tag_hex8(const char*s){ int n=0; for(;s[n];n++) if(!((s[n]>='0'&&s[n]<='9')||(s[n]>='a'&&s[n]<='f'))) return 0; return n==8; }
+static int tag_int(const char*s,int*v){ char*z; long x=strtol(s,&z,10); if(z==s||*z||x<0||x>100000) return 0; *v=(int)x; return 1; }
+static void pre_load(void){
+    memset(&tagl,0,sizeof tagl); card_clear(&tagl.card); nfcc.mode=NFM_TAP; nfcc.src=SCS_DEFAULT;
+    static char b[4097]; int fd=open(pre_path,O_RDONLY); if(fd<0) return;
+    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; nfcc.src=SCS_FILE;
+    int blk=0, seen=0; NfcCard c; card_clear(&c);
+    for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
+        if(l[0]=='#') continue;
+        if(l[0]=='['){ blk=!strcmp(l,"[tag]")&&!seen?1:2; if(blk==1) seen=1; continue; }   /* at most one [tag] block */
+        char*e=strchr(l,'='); if(!e) continue; *e++=0; int v;
+        if(blk==0){ if(!strcmp(l,"nfc")) for(int k=0;k<3;k++) if(!strcmp(e,NFM_KEY[k])) nfcc.mode=k; continue; }
+        if(blk!=1) continue;
+        if(!strcmp(l,"src")){ if(tag_hex8(e)) snprintf(tagl.src,sizeof tagl.src,"%s",e); continue; }
+        for(int k=0;k<NTF;k++){ const Setting*q=&SET[TAG_SI[k]]; if(!strcmp(l,TAG_FK[k])&&tag_int(e,&v)&&v>=q->min&&v<=q->max&&(v-q->min)%q->step==0){ tagl.has[k]=1; tagl.val[k]=v; } }   /* the editor's range + step */
+        if(!strncmp(l,"c.",2)){
+            const char*ck=l+2;
+            if(!strcmp(ck,"gs")){ if(tag_int(e,&v)) c.gs=v; }
+            else if(!strcmp(ck,"bt")){ if(tag_int(e,&v)) c.bt=v; }
+            else if(!strcmp(ck,"bw")){ if(tag_int(e,&v)) c.bw=v; }
+            else if(!strcmp(ck,"pw")){ int a,d; if(sscanf(e,"%d.%1d",&a,&d)==2&&a>=0&&a<10000&&d>=0) c.pw=a*10+d; }
+            else for(int k=0;k<NCT;k++) if(!strcmp(ck,CT_KEY[k])) card_text(c.t[k],e);
+        }
+    }
+    tagl.on=tagl.has[0]||tagl.has[1]||tagl.has[2];
+    if(tagl.on){ c.valid=1; snprintf(c.pid,sizeof c.pid,"%s",tagl.src); tagl.card=c; }
+    else memset(tagl.has,0,sizeof tagl.has);
+}
+static int pre_save(void){
+    static char d[2048],chk[2048]; char tmp[280]; int n=snprintf(d,sizeof d,"# merakiplus presets\nv=1\nnfc=%s\n",NFM_KEY[nfcc.mode]);
+    if(tagl.on){
+        const NfcCard*c=&tagl.card;
+        n+=snprintf(d+n,sizeof d-n,"[tag]\nsrc=%s\n",tagl.src);
+        for(int k=0;k<NTF;k++) if(tagl.has[k]) n+=snprintf(d+n,sizeof d-n,"%s=%d\n",TAG_FK[k],tagl.val[k]);
+        if(c->gs>=0) n+=snprintf(d+n,sizeof d-n,"c.gs=%d\n",c->gs);
+        if(c->pw>=0) n+=snprintf(d+n,sizeof d-n,"c.pw=%d.%d\n",c->pw/10,c->pw%10);
+        if(c->bt>=0) n+=snprintf(d+n,sizeof d-n,"c.bt=%d\n",c->bt);
+        if(c->bw>=0) n+=snprintf(d+n,sizeof d-n,"c.bw=%d\n",c->bw);
+        for(int k=0;k<NCT;k++) if(c->t[k][0]) n+=snprintf(d+n,sizeof d-n,"c.%s=%s\n",CT_KEY[k],c->t[k]);
+    }
+    if(n<=0||n>=(int)sizeof d){ nfcc.src=SCS_SESSION; return 0; }
+    snprintf(tmp,sizeof tmp,"%s.tmp",pre_path);
+    if(!write_all(tmp,d,n,0)){ unlink(tmp); nfcc.src=SCS_SESSION; return 0; }
+    int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
+    if(cn!=n||memcmp(chk,d,n)||rename(tmp,pre_path)!=0){ unlink(tmp); nfcc.src=SCS_SESSION; return 0; }
+    fsync_dir(pre_path); nfcc.src=SCS_FILE; return 1;
+}
+/* after config.json has been read: the tag layer on top of the loaded values (RAM only) */
+static void tag_overlay(void){
+    for(int k=0;k<NTF;k++){ Setting*s=&SET[TAG_SI[k]]; tagl.base[k]=s->val; if(tagl.on&&tagl.has[k]&&s->loaded) s->val=tagl.val[k]; }
+}
+/* a SAVE of one of the three rows went into config.json: that field leaves the layer (the newer manual edit wins) */
+static void tag_user_saved(int si,int v){
+    if(!tagl.on) return;
+    for(int k=0;k<NTF;k++) if(TAG_SI[k]==si&&tagl.has[k]){ tagl.has[k]=0; tagl.base[k]=v; tagl.on=tagl.has[0]||tagl.has[1]||tagl.has[2]; pre_save(); }
+}
+/* tag text -> what the stroke font can draw: upper case, Latin letters with diacritics folded to the base letter, ÆØÅ ° · … kept,
+ * quotes/dashes normalized, everything else (other scripts, emoji) dropped; runs of spaces collapsed. Output <= on-1 bytes. */
+static const char TAG_LATA[129]="AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs";
+_Static_assert(sizeof TAG_LATA==129,"Latin Extended-A U+0100..U+017F = 128 letters");
+static const char TAG_LAT1[65]="AAAAA\x01\x02" "CEEEEIIIIDNOOOOOX\x03UUUUYTSaaaaa\x01\x02" "ceeeeiiiidnooooo/\x03uuuuyty";   /* U+00C0..U+00FF; \x01 Å, \x02 Æ, \x03 Ø, 'S' at U+00DF = SS */
+_Static_assert(sizeof TAG_LAT1==65,"Latin-1 U+00C0..U+00FF = 64 letters");
+static void tag_fold(const char*in,char*out,size_t on){
+    const unsigned char*p=(const unsigned char*)in; size_t o=0; int sp=1;
+#define TF_PUT(s_) do{ const char*q_=(s_); size_t l_=strlen(q_); if(o+l_+1>on) goto end; memcpy(out+o,q_,l_); o+=l_; sp=0; }while(0)
+    while(*p){
+        unsigned cp; int c=*p;
+        if(c<0x80){ cp=(unsigned)c; p++; }
+        else if((c&0xE0)==0xC0&&(p[1]&0xC0)==0x80){ cp=((unsigned)(c&0x1F)<<6)|(p[1]&0x3F); p+=2; }
+        else if((c&0xF0)==0xE0&&(p[1]&0xC0)==0x80&&(p[2]&0xC0)==0x80){ cp=((unsigned)(c&0x0F)<<12)|((unsigned)(p[1]&0x3F)<<6)|(p[2]&0x3F); p+=3; }
+        else { p++; while((*p&0xC0)==0x80) p++; continue; }       /* 4-byte sequences (emoji, …) and stray bytes: dropped */
+        char b[4]={0};
+        if(cp==' '||cp==0xA0||cp=='\t'){ if(!sp&&o+2<on){ out[o++]=' '; sp=1; } continue; }
+        if(cp<0x80){
+            int ch=(int)cp; if(ch>='a'&&ch<='z') ch-=32;
+            if(ch=='`') ch='\''; else if(ch=='{') ch='('; else if(ch=='}') ch=')'; else if(ch=='|') ch='/'; else if(ch=='~') ch='-';
+            if(ch<32||ch>95) continue; b[0]=(char)ch; TF_PUT(b); continue;
+        }
+        if(cp>=0xC0&&cp<=0xFF){
+            char m=TAG_LAT1[cp-0xC0];
+            if(m=='\x01') TF_PUT("\xC3\x85"); else if(m=='\x02') TF_PUT("\xC3\x86"); else if(m=='\x03') TF_PUT("\xC3\x98");
+            else if(cp==0xDF) TF_PUT("SS"); else { b[0]=(char)(m>='a'&&m<='z'?m-32:m); TF_PUT(b); }
+            continue;
+        }
+        if(cp>=0x100&&cp<=0x17F){ char m=TAG_LATA[cp-0x100]; b[0]=(char)(m>='a'&&m<='z'?m-32:m); TF_PUT(b); continue; }
+        if(cp==0xB0) TF_PUT("\xC2\xB0"); else if(cp==0xB7) TF_PUT("\xC2\xB7"); else if(cp==0x2026) TF_PUT("\xE2\x80\xA6");
+        else if(cp==0x2013||cp==0x2014) TF_PUT("-"); else if(cp==0x2018||cp==0x2019) TF_PUT("'"); else if(cp==0x201C||cp==0x201D) TF_PUT("\"");
+    }
+end:
+#undef TF_PUT
+    while(o>0&&out[o-1]==' ') o--;
+    out[o]=0;
+    int any=0; for(size_t i=0;i<o;i++){ unsigned char ch=(unsigned char)out[i]; if((ch>='A'&&ch<='Z')||(ch>='0'&&ch<='9')||ch>=0x80) any=1; }
+    if(!any) out[0]=0;                  /* nothing drawable left (e.g. a CJK-only line): the line is omitted */
+}
 /* stock performSleepActions 0x148324 for ONE entry (hm = minutes after midnight, mask = REP_MASK): the next occurrence strictly after
  * `now` (minute resolution). Returns the days ahead (0..7); *ad = the day of month (wrapped like stock w. the month's length). */
 static int sched_next(const struct tm*now,int hm,int mask,int*ad){
@@ -2659,7 +2900,7 @@ static int64_t sched_once_target(int64_t u){
  * a value outside spec is shown as it is, marked, and blocks activity start
  * until the user has chosen a valid value. */
 static void settings_load(void){
-    cfg_read(); sched_load(); snd_cfg_load();
+    cfg_read(); sched_load(); snd_cfg_load(); pre_load();
     for(int i=0;i<NSET;i++){
         Setting*s=&SET[i]; int v;
         s->lo=s->min; s->hi=s->max;
@@ -2667,11 +2908,13 @@ static void settings_load(void){
         if(s->flags&SF_LOCAL){ s->val=ui_lang; s->loaded=1; continue; }      /* v6.3: the UI language comes from the lang file, not config.json */
         if(s->flags&SF_OWN){ s->val=sched_val(i); s->loaded=1; continue; }   /* v6.16: the schedule file (sched_load) */
         if(s->flags&SF_SND){ s->val=i==S_SOUND?sndc.mode:sndc.ready; s->loaded=1; continue; }   /* v6.18: the sound file (snd_cfg_load) */
+        if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
         if(cfg_get_int(s->key,&v)){ s->val=v; s->loaded=1; }
         else { s->val=s->def; s->loaded=0; }
         if(s->flags&SF_LOCK){ s->lo=s->hi=s->val; continue; }
         if((s->flags&SF_EST)&&s->loaded&&s->val>s->hi&&s->val<=s->hard) s->hi=s->val;
     }
+    tag_overlay();                         /* CoffeeSense NFC: an applied tag recipe sits on top of config.json's values (RAM only) */
 }
 /* word 112/113/114 packing [PARITY §3.7; demo_v9 model_data_init 0xcf284..0xcf43c, onClick 0xeb1ac/0x103858]:
  *   word112 = (preInfusionSwitch ? 0x0100 : 0) | (preInfusionPressure & 0xFF)
@@ -3974,7 +4217,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* v6.2: system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI };   /* OTA phase 3: X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG };   /* X_TAG (CoffeeSense NFC): the bean card */   /* OTA phase 3: X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_edit=0, x_orig=0, x_from_switch=0, x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
 /* device hooks for BOOT.md §9.2 step 1: release UART/touch/fb BEFORE stock is started; reacquire them on failure */
@@ -3995,7 +4238,7 @@ static void toast_show(const char*m,uint32_t col,ms_t now){
  *                   the two system actions BOOT UI / SWITCH TO ORIGINAL NOW) + the DIAGNOSTICS entry (RK_DIAG)
  * Every setting of SET[] is in exactly one of the two tables — except the WATER SENSOR (read-only word 40), which the WATER page shows
  * as its live line instead of as a row that looks like a setting (the selftest checks both). */
-enum { SEC_DISPLAY=0, SEC_CLOCK, SEC_SCHED, SEC_STOCK, NSEC };
+enum { SEC_DISPLAY=0, SEC_CLOCK, SEC_SCHED, SEC_STOCK, SEC_NFC, NSEC };   /* SEC_NFC: only while a reader answers (or NFC TAGS is OFF) */
 enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD };   /* RK_UPD (OTA phase 3): the UPDATES entry, after DIAGNOSTICS */
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 20
@@ -4009,9 +4252,11 @@ static const signed char SEC_ROWS[NSEC][10]={
  [SEC_DISPLAY]={S_UILANG,S_BL,S_TUNIT,S_SOUND,S_SNDRDY,S_VOL,-1},          /* v6.18: + sound; VOLUME moved here (it now sets Meraki+'s sounds too) */
  [SEC_CLOCK]  ={S_TIMEMODE,S_DST,S_TZ,-1},
  [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,-1},
- [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,-1} };   /* what only matters to / leads to the stock UI */
-static const short SEC_NAME[NSEC]={TX_SEC_DISPLAY,TX_SEC_CLOCK,TX_SEC_SCHED,TX_SEC_STOCK};
+ [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,-1},
+ [SEC_NFC]    ={S_NFC,RX(X_TAG),-1} };   /* what only matters to / leads to the stock UI */
+static const short SEC_NAME[NSEC]={TX_SEC_DISPLAY,TX_SEC_CLOCK,TX_SEC_SCHED,TX_SEC_STOCK,TX_SEC_NFC};
 static int sec_open=-1;                           /* SYSTEM: the open section (-1 = all closed: five rows, no scrolling) */
+static int nfc_shown(void);                     /* CoffeeSense NFC (the helper section) */
 static int pg_feat(int pg){ return pg>=PG_GRIND&&pg<=PG_STEAM; }
 static int pg_list(int pg){ return pg>=PG_GRIND&&pg<=PG_SYS; }
 static int tier_of_page(int pg){ return pg-PG_T0; }
@@ -4022,6 +4267,7 @@ static int rows_get(int pg,Row*r){
         r[n].kind=RK_SET; r[n++].a=*p; } }
     else if(pg==PG_SYS){
         for(int sc=0;sc<NSEC;sc++){
+            if(sc==SEC_NFC&&!nfc_shown()) continue;    /* no reader: no NFC rows */
             r[n].kind=RK_SEC; r[n++].a=(signed char)sc;
             if(sc==sec_open) for(const signed char*p=SEC_ROWS[sc];*p!=-1;p++){ if(*p<-1){ r[n].kind=RK_X; r[n++].a=(signed char)(-2-*p); } else { r[n].kind=RK_SET; r[n++].a=*p; } }
         }
@@ -4031,6 +4277,7 @@ static int rows_get(int pg,Row*r){
     return n;
 }
 #if defined(MERAKIPLUS_PREVIEW)||defined(SIM_RT)      /* test hooks only: the product code walks rows_get() */
+static int nsec_vis(void){ return NSEC-(nfc_shown()?0:1); }   /* CoffeeSense NFC: SEC_NFC (the last section) is hidden without a reader */
 static int sec_of_set(int i){ for(int sc=0;sc<NSEC;sc++) for(const signed char*p=SEC_ROWS[sc];*p!=-1;p++) if(*p==i) return sc; return -1; }
 #endif
 #ifdef MERAKIPLUS_PREVIEW
@@ -4062,7 +4309,8 @@ static int page_parent(int pg){ return pg==PG_DIAG?diag_from:PG_HOME; }
 #define DG_TIME (DG_PWR+28+3*DG_P+10)       /* v6.16: TIME · SCHEDULE (clock, zone/DST, auto off, last alarm sent, next pre-heat) — where ABOUT was in v6.15 */
 #define DG_SND (DG_TIME+28+3*DG_P+10)        /* v6.18: SOUND (mode + volume, last event + outcome) — where ABOUT was in v6.17 */
 #define DG_MCU (DG_SND+28+DG_P+10)           /* v6.22: CONTROLLER (firmware string from words 80..87 + what hot water can do) — where ABOUT was in v6.21 */
-#define DG_ABOUT (DG_MCU+28+DG_P+10)         /* v6.22: + CONTROLLER. v6.18: + SOUND. v6.14: + POWER BUTTON. v6.11: + RAW COUNTERS. v6.3: heading of the ABOUT block (UI language, wordmark, tagline); v6.7: + the NET line; v6.9: + the GRAPH row; v6.10: + PRESSURE · ESTIMATE */
+#define DG_NFC (DG_MCU+28+DG_P+10)           /* CoffeeSense NFC: reader · key · last tag · counters + the active tag recipe — where ABOUT was in v6.25 */
+#define DG_ABOUT (DG_NFC+28+3*DG_P+10)       /* CoffeeSense NFC: + NFC. v6.22: + CONTROLLER. v6.18: + SOUND. v6.14: + POWER BUTTON. v6.11: + RAW COUNTERS. v6.3: heading of the ABOUT block (UI language, wordmark, tagline); v6.7: + the NET line; v6.9: + the GRAPH row; v6.10: + PRESSURE · ESTIMATE */
 #define DG_BOTTOM (DG_ABOUT+76+24+11+22)
 static float scroll_max(int pg){
     if(pg==PG_DIAG) return DG_BOTTOM-(LIST_VY1-14);
@@ -4166,6 +4414,12 @@ static void save_begin(ms_t now){
         toast_show(TR(ok?TX_T_SND_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
         detail_close(now); snd_preview(now); return;
     }
+    if(s->flags&SF_NFC){     /* CoffeeSense NFC: NFC TAGS — merakiplus's own file; no MCU write, no config.json (nfc_step starts/stops the helper) */
+        s->val=edit_val; nfcc.mode=edit_val;
+        int ok=pre_save();
+        toast_show(TR(ok?TX_T_NFC_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
+        detail_close(now); return;
+    }
     if(!cfg_ok||!s->loaded){ toast_show(TR(TX_T_CFG_UNAVAIL),C_ERR,now); return; }
     sav.idx=sel; sav.val=edit_val; sav.rollback=0;
     if(s->mcu!=M_NONE){
@@ -4189,6 +4443,7 @@ static void save_step(ms_t now){
     if(sav.stage==2){
         if(cfg_set_int(s->key,sav.val)){
             s->val=sav.val; sav.active=0;
+            tag_user_saved(sav.idx,sav.val);                          /* CoffeeSense NFC: a saved row leaves the tag recipe layer */
             boot_push_resave();
             toast_show(TR(s->mcu!=M_NONE?TX_T_SAVED_MCU:TX_T_SAVED_CFG),C_OK,now);
             if(view==V_DETAIL) detail_close(now);
@@ -4243,7 +4498,8 @@ static void detail_close(ms_t now){
 }
 /* ---- v6.2: system actions (BOOT UI, SWITCH TO ORIGINAL NOW, exit reminder) ---- */
 static int upd_lock_tx(int install);
-static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : 0)); }
+static int tag_locked(void); static void tag_confirm(ms_t now); static void tag_view_stored(ms_t now);   /* CoffeeSense NFC (below the sound engine) */
+static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : 0))); }
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static void sys_open(int x,ms_t now){
     boot_poll(now);
@@ -4473,6 +4729,8 @@ static void sys_confirm(ms_t now){
         if(!upd_busy()&&(upd_avail()||upd_staged())) sys_open(X_UPDI,now); else upd_start(UO_CHECK,UM_NONE,now);
     } else if(xsel==X_UPDI){                         /* INSTALL NOW (the user's consent; the download starts only here or at T_ALT) */
         upd_start(UO_INSTALL,UM_NOW,now);
+    } else if(xsel==X_TAG){                          /* CoffeeSense NFC: APPLY (ask first) / CLEAR (the tag recipe) */
+        tag_confirm(now);
     }
 }
 /* v6.8: the REVERT button on HOME has been removed. The same way out exists on SYSTEM: "SWITCH TO ORIGINAL NOW" is, in run.sh
@@ -4613,6 +4871,7 @@ static void activate(int t,ms_t now){
         Row r[ROW_MAX]; int n=rows_get(page,r), k=t-T_ROW0; if(k>=n) return;
         if(r[k].kind==RK_SET) detail_open(r[k].a,now);
         else if(r[k].kind==RK_SEC) sec_toggle(r[k].a);
+        else if(r[k].kind==RK_X&&r[k].a==X_TAG) tag_view_stored(now);   /* CoffeeSense NFC: SYSTEM > NFC TAGS > BEAN CARD */
         else if(r[k].kind==RK_X) sys_open(r[k].a,now);                 /* system action (SYSTEM > STOCK UI) */
         else if(r[k].kind==RK_UPD) sys_open(X_UPD,now);                /* OTA phase 3: SYSTEM > UPDATES */
         else nav_open(PG_DIAG,now);
@@ -5009,6 +5268,285 @@ static uint32_t snd_diag_text(char*m,size_t mn,char*l,size_t ln){
     if(snd.log_n) snprintf(l,ln,"%s · %s",TR(EV[(int)snd.log[0].ev]),TR(OUT[(int)snd.log[0].out]));
     else snprintf(l,ln,"%s",TR(TX_DV_T_NONE));
     return c;
+}
+/* ================= CoffeeSense NFC: helper, events, apply, bean card (docs/nfc-plan.md §4, §5.5-§5.7) =================
+ * merakiplus_nfc (src/merakiplus_nfc.c, shipped in the release directory like merakiplus_upd) owns the reader AND the key: reader session,
+ * MIFARE Classic READ (never a write), the runtime key lookup in the stock program, Base64 + AES + JSON. This process only ever sees
+ * decoded, sanitized fields — never key bytes or ciphertext. IPC: a socketpair as the helper's stdin/stdout. Commands `poll on|off`,
+ * `diag`, `quit`; events are one JSON object per line. The helper ends itself on `quit` or EOF (merakiplus sends no signals).
+ * Poll gate: the helper polls only while merakiplus says `poll on` = NFC TAGS not OFF, machine on, no activity / pending start, no open
+ * editor, no apply running. A tag that arrives while polling is off becomes an arrival when polling resumes (helper: once per arrival).
+ * On a decoded tag: APPLY ON TAP (default, stock parity) -> guard (link, idle, write queue, config) -> push only the words that differ from
+ * the controller mirror (4 / 11 / 23), one single-word frame at a time through setting_mcu_push (frame policy; never a start word), each
+ * waiting for its ACK -> all ACKed: the layer + card go to the presets file, the bean card opens. Any NACK/timeout -> the words already
+ * pushed are rolled back, TAG NOT APPLIED. ASK FIRST opens the card with APPLY and pushes nothing before it is tapped. */
+enum { NST_NONE=0, NST_NOHELPER, NST_START, NST_READY, NST_ABSENT, NST_BUSY, NST_DEAD };
+__attribute__((unused)) static const char*const NST_KEY[]={"none","nohelper","starting","ready","absent","busy","dead"};
+#define NFC_RETRY_MS 10000
+#define NFC_MAX_RESTARTS 5
+#define NFC_DEDUP_MS 2000
+#define NFC_CARD_MS 8000
+static struct {
+    int pid, fd, st, poll, restarts, stopping, n_since_start, shown;
+    ms_t t_start, t_retry, t_pid;
+    char rb[2048]; int rn;
+    char chip[8], key[8], keyst[12], why[8], last[12], last_pid[12];
+    long n_line, n_bad, n_tag, n_cs, n_err, n_apply, n_fail, n_busy, d_polls, d_reads, d_errs;
+} nfc={.fd=-1,.poll=-1};
+enum { CV_NONE=0, CV_ASK, CV_APPLIED, CV_STORED, CV_INFO };   /* CV_INFO: a card without a usable value — shown, nothing to apply */
+__attribute__((unused)) static const char*const CV_KEY[]={"none","ask","applied","stored","info"};
+static struct { int mode; NfcCard c; ms_t t0; } tcv;
+static struct { int active, clear, n, i, stage, j; long seq; int k[NTF], nv[NTF], ov[NTF], pushed[NTF]; NfcCard card; } tagap;
+static const char* nfc_helper(void){
+    static char b[360]; b[0]=0;
+#ifndef DEVICE_RT
+    const char*e=getenv("MERAKIPLUS_NFC_BIN"); if(e&&*e){ snprintf(b,sizeof b,"%s",e); return b; }   /* SIM / selftest: the fake-reader build or a script */
+    return b;                                                                                       /* SIM without it: events come from the ctrl socket */
+#else
+    snprintf(b,sizeof b,"%s/merakiplus_nfc",ota.dir[0]?ota.dir:OTA_DIR); return b;
+#endif
+}
+/* is the NFC part of the UI shown at all? Machines without a reader see no NFC rows (DIAGNOSTICS still says why). OFF keeps the rows,
+ * so the setting can be switched back on. */
+static int nfc_shown(void){ return nfcc.mode==NFM_OFF||nfc.st==NST_READY||nfc.st==NST_BUSY; }
+static void nfc_send(const char*s){ if(nfc.fd>=0){ ssize_t r=send(nfc.fd,s,strlen(s),MSG_NOSIGNAL); (void)r; } }
+static int nfc_spawn(ms_t now){
+    const char*h=nfc_helper(); if(!h[0]) return 0;
+    if(access(h,X_OK)!=0){ nfc.st=NST_NOHELPER; return 0; }
+    int sp[2]; if(socketpair(AF_UNIX,SOCK_STREAM,0,sp)!=0) return 0;
+    fflush(stdout); fflush(stderr);
+    pid_t c=fork(); if(c<0){ close(sp[0]); close(sp[1]); return 0; }
+    if(c==0){
+        int nul=open("/dev/null",O_RDWR);
+        dup2(sp[1],0); dup2(sp[1],1); if(nul>=0) dup2(nul,2);
+        for(int fd=3;fd<1024;fd++) close(fd);                     /* the helper inherits none of merakiplus's fds (fb, UART, touch) */
+        signal(SIGINT,SIG_DFL); signal(SIGTERM,SIG_DFL); signal(SIGPIPE,SIG_DFL);
+        char*const argv[]={(char*)"merakiplus_nfc",NULL};
+        execv(h,argv); _exit(127);
+    }
+    close(sp[1]); fcntl(sp[0],F_SETFD,FD_CLOEXEC); fcntl(sp[0],F_SETFL,O_NONBLOCK);
+    nfc.fd=sp[0]; nfc.pid=(int)c; nfc.st=NST_START; nfc.poll=-1; nfc.rn=0; nfc.t_start=now; nfc.stopping=0; nfc.n_since_start=0;
+    return 1;
+}
+static void nfc_stop(void){ nfc_send("quit\n"); if(nfc.fd>=0){ close(nfc.fd); nfc.fd=-1; } nfc.stopping=1; nfc.poll=-1; }
+static const char* tag_guard(ms_t now){             /* NULL = a tag may be applied now (the same conditions as a SAVE) */
+    if(ro_mode) return TR(TX_G_RO);
+    if(!cfg_ok) return TR(TX_T_CFG_UNAVAIL);
+    if(!link_up(now)||pw.state!=PW_ON||phase_active(phase_raw(now))||act.pending!=ACT_NONE||wq_busy()||sav.active||tagap.active||view==V_DETAIL) return TR(TX_TAG_BUSY);
+    return NULL;
+}
+static void tag_view(int mode,const NfcCard*c,ms_t now){
+    tcv.mode=mode; if(c) tcv.c=*c; else card_clear(&tcv.c); tcv.t0=now;
+    if(view==V_SYS&&xsel==X_TAG){ static_dirty=1; return; }
+    sys_open(X_TAG,now);
+}
+static void tag_view_stored(ms_t now){ tag_view(tagl.on?CV_STORED:CV_NONE,tagl.on?&tagl.card:NULL,now); }   /* SYSTEM › NFC › BEAN CARD */
+static int tag_locked(void){ return tcv.mode==CV_NONE||tcv.mode==CV_INFO; }
+/* push the next differing word (or finish); stage 1 = waiting for item i's ACK, stage 2 = rolling back item j */
+static void tag_next(ms_t now);
+static void tag_commit(ms_t now){
+    tagap.active=0; idle_kick(now);
+    if(tagap.clear){
+        for(int k=0;k<NTF;k++) if(tagl.has[k]) SET[TAG_SI[k]].val=tagl.base[k];
+        memset(tagl.has,0,sizeof tagl.has); tagl.on=0; tagl.src[0]=0; card_clear(&tagl.card);
+        int ok=pre_save(); toast_show(TR(ok?TX_TAG_CLEARED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
+        if(view==V_SYS&&xsel==X_TAG){ tcv.mode=CV_NONE; card_clear(&tcv.c); static_dirty=1; }
+        return;
+    }
+    int any=0;
+    for(int k=0;k<NTF;k++){ if(!tag_ok(&tagap.card,k)) continue; int si=TAG_SI[k], v=tag_cfgval(&tagap.card,k);
+        if(!tagl.on||!tagl.has[k]) tagl.base[k]=SET[si].val;     /* not overlaid yet: the current value is config.json's */
+        tagl.has[k]=1; tagl.val[k]=v; SET[si].val=v; any=1; }
+    if(any){ tagl.on=1; tagl.card=tagap.card; snprintf(tagl.src,sizeof tagl.src,"%s",tagap.card.pid); }
+    nfc.n_apply+=any;
+    int ok=any?pre_save():1;
+    tag_view(any?CV_APPLIED:CV_INFO,&tagap.card,now);
+    if(!ok) toast_show(TR(TX_T_OWN_NOFILE),C_WARN,now);        /* the card itself confirms a tap — a toast would cover its name */
+}
+static void tag_fail(ms_t now){ tagap.active=0; nfc.n_fail++; toast_show(TR(TX_TAG_FAIL),C_ERR,now); }
+static void tag_rollback(ms_t now){
+    while(tagap.j>=0){
+        int j=tagap.j--; if(!tagap.pushed[j]) continue;
+        tagap.seq=wq.seq; if(setting_mcu_push(TAG_SI[tagap.k[j]],tagap.ov[j])>0){ tagap.stage=2; return; }
+    }
+    tag_fail(now);
+}
+static void tag_next(ms_t now){
+    while(++tagap.i<tagap.n){
+        int w=TAG_W[tagap.k[tagap.i]];
+        if(reg_seen[w]&&reg[w]==(uint16_t)tagap.nv[tagap.i]) continue;   /* the controller already has it: no frame */
+        tagap.seq=wq.seq;
+        if(setting_mcu_push(TAG_SI[tagap.k[tagap.i]],tagap.nv[tagap.i])<=0){ tagap.j=tagap.i-1; tag_rollback(now); return; }
+        tagap.stage=1; return;
+    }
+    tag_commit(now);
+}
+static void tag_step(ms_t now){
+    if(!tagap.active||wq.seq==tagap.seq) return;
+    if(tagap.stage==1){
+        if(wq.result==WR_OK){ tagap.pushed[tagap.i]=1; tag_next(now); }
+        else { tagap.j=tagap.i-1; tag_rollback(now); }
+    } else if(tagap.stage==2) tag_rollback(now);
+}
+/* clear=0: apply card c; clear=1: push the values under the layer (config.json's) and drop the layer */
+static void tag_apply_begin(const NfcCard*c,int clear,ms_t now){
+    memset(&tagap,0,sizeof tagap); tagap.clear=clear; if(c) tagap.card=*c; else card_clear(&tagap.card);
+    for(int k=0;k<NTF;k++){
+        int v;
+        if(clear){ if(!(tagl.on&&tagl.has[k])) continue; v=tagl.base[k]; }
+        else { if(!tag_ok(c,k)) continue; v=tag_cfgval(c,k); }
+        int si=TAG_SI[k], w=TAG_W[k];
+        tagap.k[tagap.n]=k; tagap.nv[tagap.n]=v; tagap.ov[tagap.n]=(reg_seen[w]&&word_ok(w,reg[w]))?reg[w]:SET[si].val; tagap.n++;
+    }
+    tagap.active=1; tagap.i=-1; tag_next(now);
+}
+static void tag_confirm(ms_t now){                 /* the card's right button: APPLY (ask first) or CLEAR (an applied / stored recipe) */
+    if(tag_locked()) return;
+    const char*g=tag_guard(now); if(g){ toast_show(g,C_WARN,now); return; }
+    if(tcv.mode==CV_ASK) tag_apply_begin(&tcv.c,0,now);
+    else if(tagl.on) tag_apply_begin(NULL,1,now);
+    else { tcv.mode=CV_NONE; static_dirty=1; }
+}
+static int nfc_num(const JKV*kv,int n,const char*key){
+    const JKV*e=js_get(kv,n,key); if(!e||e->t!='n'||e->vl<1||e->vl>7) return -1;
+    char b[8]; memcpy(b,e->v,e->vl); b[e->vl]=0; char*z; long v=strtol(b,&z,10); return (*z||v<0)?-1:(int)v;
+}
+static void nfc_tag(const JKV*kv,int n,ms_t now){
+    char kind[12]="", err[12]="", pid[16]="", uid[24]=""; js_str(kv,n,"kind",kind,sizeof kind); js_str(kv,n,"err",err,sizeof err);
+    js_str(kv,n,"pid",pid,sizeof pid); js_str(kv,n,"uid",uid,sizeof uid);
+    nfc.n_tag++;
+    if(nfcc.mode==NFM_OFF) return;
+    if(strcmp(kind,"cs")){
+        nfc.n_err++; snprintf(nfc.last,sizeof nfc.last,"%s",!strcmp(kind,"classic")&&err[0]?err:"other");
+        toast_show(TR(!strcmp(kind,"classic")?(!strcmp(err,"nokey")?TX_TAG_NOKEY:TX_TAG_UNREADABLE):TX_TAG_UNSUPPORTED),C_WARN,now); return;
+    }
+    const JKV*o=js_get(kv,n,"cs"); JKV ck[24]; int cn=o&&o->t=='o'?js_parse(o->v,ck,24):-1;
+    if(cn<0||!tag_hex8(pid)){ nfc.n_bad++; nfc.n_err++; snprintf(nfc.last,sizeof nfc.last,"decode"); toast_show(TR(TX_TAG_UNREADABLE),C_WARN,now); return; }
+    NfcCard c; card_clear(&c); c.valid=1; snprintf(c.pid,sizeof c.pid,"%s",pid); snprintf(c.uid,sizeof c.uid,"%s",uid);
+    c.gs=nfc_num(ck,cn,"gs"); c.pw=nfc_num(ck,cn,"pw"); c.bt=nfc_num(ck,cn,"bt"); c.bw=nfc_num(ck,cn,"bw");
+    for(int k=0;k<NCT;k++){ char t[300]; js_str(ck,cn,CT_KEY[k],t,sizeof t); card_text(c.t[k],t); }
+    nfc.n_cs++; snprintf(nfc.last,sizeof nfc.last,"cs"); if(!strcmp(nfc.keyst,"found")) snprintf(nfc.keyst,sizeof nfc.keyst,"confirmed");
+    int first=nfc.n_since_start++==0;
+    if(!strcmp(pid,nfc.last_pid)&&now-nfc.t_pid<NFC_DEDUP_MS){ nfc.t_pid=now; return; }   /* field-edge flapping: the same payload again */
+    snprintf(nfc.last_pid,sizeof nfc.last_pid,"%s",pid); nfc.t_pid=now;
+    if(first&&tagl.on&&!strcmp(pid,tagl.src)) return;            /* a tag resting at start that IS the stored recipe: nothing to do */
+    idle_kick(now);
+    if(!tag_ok(&c,0)&&!tag_ok(&c,1)&&!tag_ok(&c,2)){ tag_view(CV_INFO,&c,now); return; }   /* the card says why (note + footer) */
+    if(nfcc.mode==NFM_ASK){ tag_view(CV_ASK,&c,now); return; }
+    const char*g=tag_guard(now); if(g){ nfc.n_busy++; toast_show(g,C_WARN,now); return; }
+    tag_apply_begin(&c,0,now);
+}
+static void nfc_line(const char*l,ms_t now){
+    JKV kv[16]; int n=js_parse(l,kv,16); char ev[12]="", t[16];
+    nfc.n_line++;
+    if(n<0||!js_str(kv,n,"ev",ev,sizeof ev)){ nfc.n_bad++; return; }
+    if(!strcmp(ev,"ready")){
+        nfc.st=NST_READY; js_str(kv,n,"chip",nfc.chip,sizeof nfc.chip); js_str(kv,n,"key",nfc.key,sizeof nfc.key);
+        if(strcmp(nfc.keyst,"confirmed")||!strcmp(nfc.key,"none")) snprintf(nfc.keyst,sizeof nfc.keyst,"%s",strcmp(nfc.key,"none")?"found":"none");
+    }
+    else if(!strcmp(ev,"absent")){ nfc.st=NST_ABSENT; js_str(kv,n,"why",nfc.why,sizeof nfc.why); }
+    else if(!strcmp(ev,"busy")) nfc.st=NST_BUSY;
+    else if(!strcmp(ev,"gone")){}
+    else if(!strcmp(ev,"tag")) nfc_tag(kv,n,now);
+    else if(!strcmp(ev,"diag")){
+        if(js_str(kv,n,"keyst",t,sizeof t)&&(!strcmp(t,"found")||!strcmp(t,"confirmed")||!strcmp(t,"none"))) snprintf(nfc.keyst,sizeof nfc.keyst,"%s",t);
+        nfc.d_polls=nfc_num(kv,n,"polls"); nfc.d_reads=nfc_num(kv,n,"reads"); nfc.d_errs=nfc_num(kv,n,"errs");
+    }
+    else nfc.n_bad++;
+}
+static int nfc_want_poll(ms_t now){
+    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!phase_active(phase_raw(now))&&act.pending==ACT_NONE&&!tagap.active;
+}
+static void nfc_step(ms_t now){
+    if(nfc.pid>0){                                                 /* reap (the helper ends itself) */
+        int st=0; pid_t r=waitpid(nfc.pid,&st,WNOHANG);
+        if(r==nfc.pid||(r<0&&errno==ECHILD)){
+            nfc.pid=0; if(nfc.fd>=0){ close(nfc.fd); nfc.fd=-1; }
+            if(nfc.stopping) nfc.st=NST_NONE;
+            else { nfc.st=NST_DEAD; nfc.restarts++; nfc.t_retry=now+NFC_RETRY_MS*(nfc.restarts<4?nfc.restarts:4); }
+            nfc.stopping=0; static_dirty=1;
+        }
+    }
+    if(nfc.fd>=0) for(;;){                                         /* events: whole lines only; an over-long line is dropped */
+        ssize_t r=read(nfc.fd,nfc.rb+nfc.rn,sizeof nfc.rb-1-nfc.rn);
+        if(r<=0) break;
+        nfc.rn+=(int)r; nfc.rb[nfc.rn]=0; char*s=nfc.rb,*e;
+        while((e=strchr(s,'\n'))){ *e=0; nfc_line(s,now); s=e+1; }
+        nfc.rn-=(int)(s-nfc.rb); memmove(nfc.rb,s,nfc.rn);
+        if(nfc.rn>=(int)sizeof nfc.rb-1){ nfc.rn=0; nfc.n_bad++; }
+    }
+    int want=nfcc.mode!=NFM_OFF;
+    if(want&&nfc.pid<=0&&!nfc.stopping&&now>=nfc.t_retry&&nfc.restarts<NFC_MAX_RESTARTS&&view!=V_SPLASH) nfc_spawn(now);
+    if(!want&&nfc.fd>=0) nfc_stop();
+    if(!want&&nfc.pid<=0&&nfc.st!=NST_NONE&&nfc.st!=NST_NOHELPER){ nfc.st=NST_NONE; static_dirty=1; }
+    if(nfc.fd>=0){ int p=nfc_want_poll(now); if(p!=nfc.poll){ nfc_send(p?"poll on\n":"poll off\n"); nfc.poll=p; } }
+    tag_step(now);
+    { int sh=nfc_shown(); if(sh!=nfc.shown){ nfc.shown=sh; if(!sh&&sec_open==SEC_NFC) sec_open=-1; static_dirty=1; } }   /* the SYSTEM section appears / disappears */
+    if(view==V_SYS&&xsel==X_TAG&&(tcv.mode==CV_APPLIED||tcv.mode==CV_INFO)&&!tagap.active&&now-tcv.t0>=NFC_CARD_MS) sys_close(now);   /* the card after a tap closes by itself */
+}
+/* card texts (shared w/ the selftest and the SIM state) */
+static const short TAG_PR[8]={TX_NONE,TX_TAG_PR1,TX_TAG_PR2,TX_TAG_PR3,TX_TAG_PR4,TX_TAG_PR5,TX_NONE,TX_TAG_PR7};   /* code 6 ("Wet-Panting" in the generators) has no agreed meaning: not shown (R7) */
+static const short TAG_RL[8]={TX_NONE,TX_TAG_RL1,TX_TAG_RL2,TX_TAG_RL3,TX_TAG_RL4,TX_TAG_RL5,TX_TAG_RL6,TX_TAG_RL7};
+static void tag_join(char*o,size_t n,const NfcCard*c,int a,int b){   /* folded c->t[a..b], non-empty ones, " · " between */
+    o[0]=0; size_t l=0;
+    for(int k=a;k<=b;k++){ char f[NFC_TXT*2]; tag_fold(c->t[k],f,sizeof f); if(!f[0]) continue;
+        int w=snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",f); if(w<0||(size_t)w>=n-l){ o[n-1]=0; break; } l+=(size_t)w; }
+}
+static void tag_meta(char*o,size_t n,const NfcCard*c){             /* 1200 M · WASHED · SINGLE ORIGIN · MEDIUM-LIGHT */
+    const char*p[4]={NULL,NULL,NULL,NULL}; char el[16]="";
+    if(c->t[CT_EL][0]){ snprintf(el,sizeof el,TR(TX_TAG_ELEV),atoi(c->t[CT_EL])); p[0]=el; }
+    int pr=atoi(c->t[CT_PR]), rl=atoi(c->t[CT_RL]);
+    if(c->t[CT_PR][0]&&pr>=1&&pr<=7&&TAG_PR[pr]!=TX_NONE) p[1]=TR(TAG_PR[pr]);
+    if(!strcmp(c->t[CT_CT],"0")) p[2]=TR(TX_TAG_CT0); else if(!strcmp(c->t[CT_CT],"1")) p[2]=TR(TX_TAG_CT1);
+    if(c->t[CT_RL][0]&&rl>=1&&rl<=7) p[3]=TR(TAG_RL[rl]);
+    o[0]=0; size_t l=0;
+    for(int k=0;k<4;k++){ if(!p[k]) continue; int w=snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",p[k]); if(w<0||(size_t)w>=n-l) break; l+=(size_t)w; }
+}
+/* recipe line: "18.0 G → 36 G · 92° (SET 87.0°)"; a field the tag does not carry is "–" */
+static void tag_recipe(char*o,size_t n,const NfcCard*c){
+    char d[16]="-", y[16]="-", t[16]="-", s[16]="";
+    if(c->pw>=0) snprintf(d,sizeof d,"%d.%d %s",c->pw/10,c->pw%10,TR(TX_U_G));
+    if(c->bw>=0) snprintf(y,sizeof y,"%d %s",c->bw,TR(TX_U_G));
+    if(c->bt>=0) snprintf(t,sizeof t,"%d\xC2\xB0",c->bt);
+    int bv=tag_cfgval(c,1);
+    if(tag_ok(c,1)){ snprintf(s,sizeof s,"%d.%d\xC2\xB0",bv/10,bv%10); snprintf(o,n,TR(TX_TAG_RECIPE_SET),d,y,t,s); }
+    else snprintf(o,n,TR(TX_TAG_RECIPE),d,y,t);
+}
+/* the note line: the first field that was skipped (amber), else the grinder recommendation. Returns the colour. */
+static uint32_t tag_note(char*o,size_t n,const NfcCard*c){
+    static const short FN[NTF]={TX_TAG_F_DOSE,TX_TAG_F_TEMP,TX_TAG_F_YIELD};
+    for(int k=0;k<NTF;k++){ int v= k==0?c->pw:(k==1?c->bt:c->bw); if(v>=0&&!tag_ok(c,k)){ char f[24];
+        if(k==0) snprintf(f,sizeof f,"%s %d.%d %s",TR(FN[k]),v/10,v%10,TR(TX_U_G)); else if(k==1) snprintf(f,sizeof f,"%s %d\xC2\xB0",TR(FN[k]),v); else snprintf(f,sizeof f,"%s %d %s",TR(FN[k]),v,TR(TX_U_G));
+        snprintf(o,n,TR(TX_TAG_RANGE),f); return C_WARN; } }
+    if(c->gs>=0){ snprintf(o,n,TR(TX_TAG_GRINDER),c->gs); return C_TXT2; }
+    snprintf(o,n,"%s",TR(TX_TAG_NOGRIND)); return C_TXT3;
+}
+/* DIAGNOSTICS › NFC · COFFEESENSE (shared w/ the selftest) */
+static void diag_nfc_text(char rd[28],uint32_t*rc,char key[28],uint32_t*kc,char last[28],char cnt[28],char rec[72],uint32_t*recc){
+    *rc=C_TXT2; *kc=C_TXT2; *recc=C_TXT2;
+    if(nfcc.mode==NFM_OFF) snprintf(rd,28,"%s",TR(TX_E_OFF));
+    else switch(nfc.st){
+    case NST_READY: snprintf(rd,28,TR(TX_DV_NFC_READY),nfc.chip[0]?nfc.chip:"?"); *rc=C_OK; break;
+    case NST_ABSENT: snprintf(rd,28,"%s",TR(!strcmp(nfc.why,"gpio0")?TX_DV_NFC_GPIO:TX_DV_NFC_ABSENT)); *rc=C_TXT2; break;
+    case NST_BUSY: snprintf(rd,28,"%s",TR(TX_DV_NFC_BUSY)); *rc=C_WARN; break;
+    case NST_NOHELPER: snprintf(rd,28,"%s",TR(TX_DV_NFC_NOHELPER)); *rc=C_WARN; break;
+    case NST_DEAD: snprintf(rd,28,"%s",TR(TX_DV_NFC_DEAD)); *rc=C_WARN; break;
+    case NST_START: snprintf(rd,28,"%s",TR(TX_DV_NFC_START)); break;
+    default: snprintf(rd,28,"%s",TR(TX_DV_T_NONE)); break;
+    }
+    if(!strcmp(nfc.keyst,"found")||!strcmp(nfc.keyst,"confirmed")){
+        int src=!strcmp(nfc.key,"vendor")?TX_DV_NFC_KVENDOR:(!strcmp(nfc.key,"file")?TX_DV_NFC_KFILE:TX_DV_NFC_KSTOCK);
+        snprintf(key,28,"%s · %s",TR(src),TR(!strcmp(nfc.keyst,"confirmed")?TX_DV_NFC_KCONF:TX_DV_NFC_KFOUND)); *kc=!strcmp(nfc.keyst,"confirmed")?C_OK:C_TXT;
+    } else if(!strcmp(nfc.keyst,"none")){ snprintf(key,28,"%s",TR(TX_DV_NFC_KNONE)); *kc=C_WARN; }
+    else snprintf(key,28,"-");
+    if(!nfc.last[0]) snprintf(last,28,"%s",TR(TX_DV_T_NONE));
+    else if(!strcmp(nfc.last,"cs")) snprintf(last,28,"%s",TR(TX_DV_NFC_LCS));
+    else if(!strcmp(nfc.last,"other")) snprintf(last,28,"%s",TR(TX_DV_NFC_LOTHER));
+    else { char u[12]; snprintf(u,sizeof u,"%s",nfc.last); for(char*q=u;*q;q++) if(*q>='a'&&*q<='z') *q-=32; snprintf(last,28,TR(TX_DV_NFC_LERR),u); }
+    snprintf(cnt,28,"%ld · %ld · %ld",nfc.n_cs,nfc.n_apply,nfc.n_err+nfc.n_fail);
+    if(tagl.on){ char nm[NFC_TXT*2],r[72]; tag_fold(tagl.card.t[CT_N1],nm,sizeof nm); tag_recipe(r,sizeof r,&tagl.card);
+        if(nm[0]) snprintf(rec,72,"%.30s · %s",nm,r); else snprintf(rec,72,"%s",r); utf8_trim(rec); *recc=C_TXT; }
+    else snprintf(rec,72,"%s",TR(TX_DV_NFC_NOREC));
 }
 static void ui_touch(int ev,int x,int y,ms_t now){
     ui_kick=1;
@@ -5841,6 +6379,10 @@ static void xrow_text(int x,const char**label,const char**sub,const char**val,in
     if(x==X_BOOTUI){
         *label=TR(TX_X_BOOTUI); *lock=bs.lock!=BL_OK; *val=boot_next_name();
         *sub=*lock?boot_lock_text(bs.lock,0):TR(TX_BH1);
+    } else if(x==X_TAG){                 /* CoffeeSense NFC: the bean card of the active tag recipe */
+        static char nm[NFC_TXT*2]; *label=TR(TX_X_TAG); *lock=0; *val=NULL; nm[0]=0;
+        if(tagl.on){ tag_fold(tagl.card.t[CT_N1],nm,sizeof nm-4); if(!nm[0]) tag_recipe(nm,sizeof nm-4,&tagl.card); fit_text(nm,F_XS,280); }
+        *sub=nm[0]?nm:TR(TX_X_TAG_NONE);
     } else {
         *label=TR(TX_X_SWITCH); *lock=switch_locked(); *val=NULL;
         *sub=TR(*lock?TX_SW_LOCK:TX_X_SWITCH_SUB);
@@ -5898,6 +6440,7 @@ static void sec_summary(int sc,char*o,size_t n){
     if(sc==SEC_DISPLAY) snprintf(o,n,"%s",TR(TX_UL_EN+ui_lang));
     else if(sc==SEC_CLOCK){ if(!home_clock_text(o,n)) snprintf(o,n,"%s",TR(TX_DV_T_NOTSET)); }
     else if(sc==SEC_SCHED){ if(sch.on) fmt_hm(o,n,sch.hm/60,sch.hm%60,1); else snprintf(o,n,"%s",TR(TX_E_OFF)); }
+    else if(sc==SEC_NFC) snprintf(o,n,"%s",TR(OPT_NFC[clampi(nfcc.mode,0,2)]));
 }
 /* the DIAGNOSTICS entry's status: OK / the error code / DOWN */
 static uint32_t diag_row_text(char*o,size_t n,ms_t now){
@@ -6192,6 +6735,14 @@ static void sys_text(SysT*t){
         else { t->status=TR(upd_staged()?TX_UPD_I_STAGED:TX_UPD_I_STATUS); t->c_status=upd_staged()?C_OK:C_TXT2; }
         t->note=TR(lk?lk:TX_UPD_I_NOTE); t->c_note=lk?C_WARN:C_TXT2;
         t->l1=TR(TX_UPD_I_F1); t->l2=TR(TX_UPD_I_F2);
+    } else if(xsel==X_TAG){                         /* CoffeeSense NFC: the bean card (the hero lines are drawn in draw_sys) */
+        static char sb2[NFC_TXT*2+8], rc[96], nt2[120]; const NfcCard*c=&tcv.c;
+        t->title=TR(TX_TAG_TITLE); t->cancel=TR(TX_B_BACK); t->ok=TR(tcv.mode==CV_ASK?TX_TAG_B_APPLY:TX_TAG_B_CLEAR);
+        if(tcv.mode==CV_NONE){ t->sub=""; t->hero=TR(TX_TAG_NONE); t->note=TR(TX_TAG_HOLD); t->l1=TR(TX_TAG_F_TAP1); t->l2=TR(TX_TAG_F_TAP2); return; }
+        tag_fold(c->t[CT_N2],sb2,sizeof sb2-4); fit_text(sb2,F_XS,360); t->sub=sb2; t->hero=NULL;
+        tag_recipe(rc,sizeof rc-4,c); fit_text(rc,F_XS,348); t->status=rc; t->c_status=tcv.mode==CV_ASK||tcv.mode==CV_INFO?C_TXT2:C_ACC;
+        t->c_note=tag_note(nt2,sizeof nt2-4,c); fit_text(nt2,F_XS,392); t->note=nt2;
+        t->l1=TR(tcv.mode==CV_ASK?TX_TAG_F_ASK1:(tcv.mode==CV_INFO?TX_TAG_F_INFO1:(tcv.mode==CV_STORED?TX_TAG_F_CLR1:TX_TAG_F_TAP1))); t->l2=TR(TX_TAG_F_TAP2);
     } else {   /* X_EXIT */
         t->title=TR(TX_Y_EXIT_TITLE); t->sub=TR(TX_Y_EXIT_SUB); t->ok=TR(TX_B_EXIT); t->cancel=TR(TX_B_BACK);
         t->note=TR(TX_Y_EXIT_NOTE); t->c_note=C_TXT3;
@@ -6226,6 +6777,15 @@ static void draw_sys(ms_t now){
             if(!nl) text_c(CX,166,TR(TX_UPD_I_NONOTES),F_XS,C_TXT3,255);
             for(int k=0,y=173-nl*11;k<4;k++){ if(!upd.notes[k][0]) continue; char l[72]; snprintf(l,sizeof l,"%s",upd.notes[k]); fit_text(l,F_XS,340);
                 text_c(CX,y,l,F_XS,k?C_TXT2:C_TXT,255); y+=22; }
+            W_end();
+        }
+    } else if(xsel==X_TAG&&tcv.mode!=CV_NONE){       /* CoffeeSense NFC: name, origin, flavours, elevation · process · type · roast */
+        char ln[4][NFC_TXT*4]; tag_fold(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4); tag_join(ln[1],sizeof ln[1]-4,&tcv.c,CT_O1,CT_O3); tag_join(ln[2],sizeof ln[2]-4,&tcv.c,CT_F1,CT_F3); tag_meta(ln[3],sizeof ln[3]-4,&tcv.c);
+        uint32_t h=hi(hi(H0,xsel),tcv.mode); for(int k=0;k<4;k++) h=hs(h,ln[k]);
+        if(W_begin(W_DHERO,R(60,124,360,98),h)){
+            int nf=text_w(ln[0],F_M)<=320?F_M:F_S; fit_text(ln[0],nf,320);
+            if(ln[0][0]) text_c(CX,128,ln[0],nf,C_TXT,255);
+            for(int k=1,y=162;k<4;k++){ if(!ln[k][0]) continue; fit_text(ln[k],F_XS,k==3?340:330); text_c(CX,y,ln[k],F_XS,k==3?C_TXT3:C_TXT2,255); y+=19; }
             W_end();
         }
     } else {
@@ -6273,9 +6833,10 @@ static void draw_sys(ms_t now){
     }
     int act_ok=(xsel!=X_BOOTUI)||(x_edit!=x_orig);
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
+    if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!lock&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
-        else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD||xsel==X_TAG?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
     }
     if(W_begin(W_XFOOT,R(70,392,340,40),hi(hs(hs(H0,t.l1),t.l2),(int)t.c_l1))){
@@ -6439,11 +7000,13 @@ static void draw_diag(ms_t now){
     char pst[28],pw0[28],pcnt[28],pkey[40],pnode[80]; uint32_t pstc; diag_pw_text(pst,&pstc,pw0,pcnt,pkey,pnode,sizeof pnode,now);   /* v6.14 */
     char tck[28],tzn[40],tao[28],tal[40],tnx[72]; uint32_t tcc; diag_time_text(tck,&tcc,tzn,tao,tal,tnx,now);   /* v6.16 */
     char mver[28],mwd[28]; uint32_t mvc,mwc; diag_mcu_text(mver,&mvc,mwd,&mwc);                                   /* v6.22 */
+    char nrd[28],nky[28],nla[28],nct[28],nrec[72]; uint32_t nrc,nkc,nrecc; diag_nfc_text(nrd,&nrc,nky,&nkc,nla,nct,nrec,&nrecc);   /* CoffeeSense NFC */
     int sc=(int)lroundf(scroll[PG_DIAG]); float mx=scroll_max(PG_DIAG);
     uint32_t h=hi(hi(hi(hi(hi(H0,sc),ui_lang),repush_count()),cd.raw),pressed(T_GRAPH)); for(int i=0;i<DG_N+DG_NB;i++) h=hi(hs(h,v[i]),(int)col[i]); h=hs(hs(hs(hs(h,exe),evt),pids),lng); h=hi(hs(h,nets),(int)netc); h=hi(hs(hs(h,panc),pnow),(int)pcol);
     h=hi(hs(hs(hs(hs(hs(h,pst),pw0),pcnt),pkey),pnode),(int)pstc);
     h=hi(hs(hs(hs(hs(hs(h,tck),tzn),tao),tal),tnx),(int)tcc);
     h=hi(hi(hs(hs(h,mver),mwd),(int)mvc),(int)mwc);
+    h=hi(hi(hi(hs(hs(hs(hs(hs(h,nrd),nky),nla),nct),nrec),(int)nrc),(int)nkc),(int)nrecc);
     Rect vr=R(40,LIST_VY0,400,LIST_VY1-LIST_VY0);
     if(W_begin(W_DIAG,vr,h)){
         for(int i=0;i<DG_N+DG_NB;i++){
@@ -6496,6 +7059,13 @@ static void draw_diag(ms_t now){
         { const short L[2]={TX_DL_MCU_VER,TX_DL_MCU_WD}; const char*vv[2]={mver,mwd}; const uint32_t cc[2]={mvc,mwc};
           for(int k=0;k<2;k++){ int cx=k?DG_COL_R:DG_COL_L, y=DG_MCU+28-sc; if(y+30<vr.y0||y>vr.y1) continue;
               text_c(cx,y,TR(L[k]),F_XS,C_TXT3,255); text_c(cx,y+16,vv[k],F_XS,cc[k],255); } }
+        /* CoffeeSense NFC: READER · TAG KEY (source · found/ok, never the key) / LAST TAG · READ · SET · ERRORS / TAG RECIPE */
+        dg_caption(DG_NFC-sc,TR(TX_DG_NFCCAP),vr);
+        { static const short L[4]={TX_DL_NFC_READER,TX_DL_NFC_KEY,TX_DL_NFC_LAST,TX_DL_NFC_COUNT}; const char*vv[4]={nrd,nky,nla,nct}; const uint32_t cc[4]={nrc,nkc,C_TXT,C_TXT};
+          for(int k=0;k<4;k++){ int cx=(k&1)?DG_COL_R:DG_COL_L, y=DG_NFC+28+(k/2)*DG_P-sc; if(y+30<vr.y0||y>vr.y1) continue;
+              text_c(cx,y,TR(L[k]),F_XS,C_TXT3,255); text_c(cx,y+16,vv[k],F_XS,cc[k],255); }
+          int y=DG_NFC+28+2*DG_P-sc;
+          if(y+30>=vr.y0&&y<=vr.y1){ char r2[80]; snprintf(r2,sizeof r2,"%s",nrec); fit_text(r2,F_XS,DG_FULL_W); text_c(CX,y,TR(TX_DG_L_NFCREC),F_XS,C_TXT3,255); text_c(CX,y+16,r2,F_XS,nrecc,255); } }
         /* v6.3: ABOUT — UI language (+ source), wordmark w/ version, tagline */
         dg_caption(DG_ABOUT-sc,TR(TX_DG_ABOUT),vr);
         { int y=DG_ABOUT+28-sc;
@@ -6906,6 +7476,8 @@ static void sim_env(void){
     else snprintf(sched_path,sizeof sched_path,"%s/new_customer/merakiplus/schedule",sysroot);   /* v6.16 */
     if((e=getenv("MERAKIPLUS_SOUNDFILE"))){ if(strlen(e)>=sizeof snd_path) sim_die(2,"MERAKIPLUS_SOUNDFILE is too long"); snprintf(snd_path,sizeof snd_path,"%s",e); }
     else snprintf(snd_path,sizeof snd_path,"%s/new_customer/merakiplus/sound",sysroot);         /* v6.18 */
+    if((e=getenv("MERAKIPLUS_PRESETFILE"))){ if(strlen(e)>=sizeof pre_path) sim_die(2,"MERAKIPLUS_PRESETFILE is too long"); snprintf(pre_path,sizeof pre_path,"%s",e); }
+    else snprintf(pre_path,sizeof pre_path,"%s/new_customer/merakiplus/presets",sysroot);       /* CoffeeSense NFC */
     if((e=getenv("MERAKIPLUS_SIM_CLOCK"))&&*e){ int64_t u=sim_parse_utc(e); if(u<0) sim_die(2,"MERAKIPLUS_SIM_CLOCK: expected YYYY-MM-DDTHH:MM:SSZ"); clk_off=u-(int64_t)time(NULL); }   /* v6.16: the wall clock (UTC) */
     sim_env_path("MERAKIPLUS_SIM_TTY",sim_tty,sizeof sim_tty,1);
     sim_env_path("MERAKIPLUS_SIM_FB",sim_fb_path,sizeof sim_fb_path-8,1);
@@ -7013,7 +7585,8 @@ static const struct { const char*id; int idx; } SIM_PARAM[]={
  {"temp_unit",S_TUNIT},{"language",S_LANG},{"hotwater_shortcut",S_HOTSC},{"sumtime",S_DST},{"cleartip",S_CLEARTIP},
  {"timemode",S_TIMEMODE},{"automatically",S_AUTOTIME},{"timezone",S_TZ},
  {"preheat",S_PREHEAT},{"preheat_at",S_PHAT},{"preheat_repeat",S_PHREP},{"auto_off",S_AUTOOFF},   /* v6.16: merakiplus's own (schedule file) */
- {"sound",S_SOUND},{"ready_tone",S_SNDRDY}};                                                         /* v6.18: merakiplus's own (sound file) */
+ {"sound",S_SOUND},{"ready_tone",S_SNDRDY},                                                          /* v6.18: merakiplus's own (sound file) */
+ {"nfc_tags",S_NFC}};                                                                                /* CoffeeSense NFC: merakiplus's own (presets file) */
 #define SIM_NPARAM ((int)(sizeof SIM_PARAM/sizeof SIM_PARAM[0]))
 static int sim_param_idx(const char*id){
     for(int k=0;k<SIM_NPARAM;k++) if(!strcmp(SIM_PARAM[k].id,id)) return SIM_PARAM[k].idx;
@@ -7155,12 +7728,12 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install"};
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,4)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_UPD||xsel==X_UPDI){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag"};
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,5)],x_edit,sys_locked()?"true":"false");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
-        static const char*const SECK[]={"display","clock","schedule","stock"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
+        static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
         jb(&j,"\"title\":"); jb_s(&j,page_title(page)); jb(&j,",\"rows\":%d,\"scroll\":%d,\"live\":",page_rows(page),(int)scroll[page]); jb_s(&j,lv);
         jb(&j,",\"section\":"); if(page==PG_SYS&&sec_open>=0) jb(&j,"\"%s\"",SECK[sec_open]); else jb(&j,"null");
     } else if(view==V_BYE){ jb(&j,"\"sub\":"); jb_s(&j,bye_sub()); }
@@ -7207,6 +7780,18 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       jb(&j,",\"net\":{\"enabled\":%s,\"state\":\"%s\",\"iface\":%s,\"ifup\":%s,\"wpa_pid\":%d,\"dhcp_pid\":%d,\"carrier\":%s,\"ip\":\"%s\",\"gw\":%s,\"heals\":%d,\"boots\":%d,\"heal_ms\":%d,\"init_runs\":%d,\"wpa_starts\":%d,\"dhcp_starts\":%d,\"conf_writes\":%d,\"fails\":%d}",
          net.on?"true":"false",NSK[net.on?net.state:NS_OFF],net.p.iface?"true":"false",net.p.ifup?"true":"false",net.p.wpa_pid,net.p.dhcp_pid,net.p.carrier?"true":"false",net_ipstr(net.p.ip,ipb,sizeof ipb),net.p.gw?"true":"false",
          net.n_heal,net.n_boot,(int)net.heal_ms,net.n_init,net.n_wpa,net.n_dhcp,net.n_conf,net.n_fail); }
+    { char nm[NFC_TXT*2];                                   /* CoffeeSense NFC: helper state, the tag recipe layer, the card on screen */
+      jb(&j,",\"nfc\":{\"mode\":\"%s\",\"state\":\"%s\",\"shown\":%s,\"poll\":%s,\"helper_pid\":%d,\"chip\":",NFM_KEY[clampi(nfcc.mode,0,2)],NST_KEY[nfc.st],nfc_shown()?"true":"false",nfc_want_poll(now)?"true":"false",nfc.pid); jb_s(&j,nfc.chip);
+      jb(&j,",\"key\":"); jb_s(&j,nfc.key); jb(&j,",\"keyst\":"); jb_s(&j,nfc.keyst); jb(&j,",\"last\":"); jb_s(&j,nfc.last);
+      jb(&j,",\"lines\":%ld,\"bad\":%ld,\"tags\":%ld,\"cs\":%ld,\"errors\":%ld,\"applied\":%ld,\"failed\":%ld,\"busy\":%ld,\"applying\":%s,\"file\":\"%s\"",
+         nfc.n_line,nfc.n_bad,nfc.n_tag,nfc.n_cs,nfc.n_err,nfc.n_apply,nfc.n_fail,nfc.n_busy,tagap.active?"true":"false",nfcc.src==SCS_FILE?"file":(nfcc.src==SCS_SESSION?"session":"default"));
+      if(tagl.on){ tag_fold(tagl.card.t[CT_N1],nm,sizeof nm); jb(&j,",\"layer\":{\"src\":\"%s\",\"name\":",tagl.src); jb_s(&j,nm);
+          for(int k=0;k<NTF;k++){ jb(&j,",\"%s\":",TAG_FK[k]); if(tagl.has[k]) jb(&j,"%d",tagl.val[k]); else jb(&j,"null"); jb(&j,",\"%s_base\":%d",TAG_FK[k],tagl.base[k]); }
+          jb(&j,"}"); }
+      else jb(&j,",\"layer\":null");
+      if(view==V_SYS&&xsel==X_TAG){ tag_fold(tcv.c.t[CT_N1],nm,sizeof nm); jb(&j,",\"card\":{\"mode\":\"%s\",\"pid\":\"%s\",\"name\":",CV_KEY[tcv.mode],tcv.c.pid); jb_s(&j,nm); jb(&j,"}"); }
+      else jb(&j,",\"card\":null");
+      jb(&j,"}"); }
     /* config */
     jb(&j,",\"config_missing\":%s,\"config_writes\":%d,\"config_md5\":\"%s\",\"config_oor\":[",cfg_ok?"false":"true",cfg_writes,cfg_md5);
     for(int i=0,n=0;i<NSET;i++) if(set_oor(&SET[i])) jb(&j,"%s{\"param\":\"%s\",\"field\":\"%s\",\"value\":%d,\"min\":%d,\"max\":%d}",n++?",":"",sim_param_id(i),SET[i].key?SET[i].key:"",SET[i].val,SET[i].lo,SET[i].hi);
@@ -7233,34 +7818,6 @@ static void sim_frame(ms_t now){
     if(sim_fb_seq!=sim_fb_dumped&&(chg||now-sim_fb_last>=100)){ if(sim_fb_write(sim_fb_path)){ sim_fb_last=now; sim_fb_dumped=sim_fb_seq; } }
 }
 
-/* ---- JSON in: one flat object per line ---- */
-typedef struct { const char*k; int kl; const char*v; int vl; char t; } JKV;   /* t: 's' string (without quotes), 'a' array, 'o' object, 'n' number/true/false/null */
-static const char* js_ws(const char*s){ while(*s==' '||*s=='\t'||*s=='\r'||*s=='\n') s++; return s; }
-static const char* js_strend(const char*s){ while(*s&&*s!='"'){ if(*s=='\\'&&s[1]) s++; s++; } return s; }   /* s points past the opening quote */
-static int js_parse(const char*s,JKV*kv,int max){
-    int n=0; s=js_ws(s); if(*s!='{') return -1; s++;
-    for(;;){
-        s=js_ws(s); if(*s=='}') return n; if(*s!='"') return -1;
-        const char*k=s+1,*ke=js_strend(k); if(!*ke) return -1;
-        s=js_ws(ke+1); if(*s!=':') return -1; s=js_ws(s+1);
-        JKV e={k,(int)(ke-k),s,0,'n'};
-        if(*s=='"'){ const char*ve=js_strend(s+1); if(!*ve) return -1; e.v=s+1; e.vl=(int)(ve-s-1); e.t='s'; s=ve+1; }
-        else if(*s=='['||*s=='{'){ int d=0; const char*q=s; e.t=(*s=='[')?'a':'o';
-            for(;*q;q++){ if(*q=='"'){ q=js_strend(q+1); if(!*q) return -1; } else if(*q=='['||*q=='{') d++; else if(*q==']'||*q=='}'){ if(--d==0){ q++; break; } } }
-            if(d) return -1; e.vl=(int)(q-s); s=q; }
-        else { const char*q=s; while(*q&&*q!=','&&*q!='}'&&*q!=' '&&*q!='\r'&&*q!='\n') q++; e.vl=(int)(q-s); s=q; }
-        if(n<max) kv[n++]=e;
-        s=js_ws(s); if(*s==','){ s++; continue; } if(*s=='}') return n; return -1;
-    }
-}
-static const JKV* js_get(const JKV*kv,int n,const char*key){ int L=(int)strlen(key); for(int i=0;i<n;i++) if(kv[i].kl==L&&!memcmp(kv[i].k,key,L)) return &kv[i]; return NULL; }
-static int js_str(const JKV*kv,int n,const char*key,char*out,size_t on){
-    const JKV*e=js_get(kv,n,key); out[0]=0; if(!e||e->t!='s') return 0;
-    size_t o=0; for(int i=0;i<e->vl&&o+1<on;i++){ char c=e->v[i];
-        if(c=='\\'&&i+1<e->vl){ c=e->v[++i]; if(c=='n') c='\n'; else if(c=='t') c='\t'; else if(c=='u'&&i+4<e->vl){ char h[5]; memcpy(h,e->v+i+1,4); h[4]=0; c=(char)strtol(h,NULL,16); i+=4; } }
-        out[o++]=c; }
-    out[o]=0; return 1;
-}
 static int js_int(const JKV*kv,int n,const char*key,int def){
     const JKV*e=js_get(kv,n,key); if(!e) return def;
     if(e->t=='n'){ if(e->vl>=4&&!memcmp(e->v,"true",4)) return 1; if(e->vl>=5&&!memcmp(e->v,"false",5)) return 0; if(e->vl>=4&&!memcmp(e->v,"null",4)) return def; }
@@ -7304,7 +7861,7 @@ static int sim_save_now(int idx,int val,const char*param,ms_t now){
     save_begin(now);
     if(sav.active){ ssave.state=SSV_PENDING; return 1; }
     if(was==val){ ssave.state=SSV_UNCHANGED; return 1; }    /* SAVE without a change just closes the editor */
-    if(s->flags&(SF_LOCAL|SF_OWN|SF_SND)){ ssave.state=SSV_OK; return 1; }
+    if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC)){ ssave.state=SSV_OK; return 1; }
     ssave.state=SSV_REJECTED; if(view==V_DETAIL) detail_close(now);   /* a guard rejected it (toast shown): the user cancels */
     return 0;
 }
@@ -7388,7 +7945,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         if(!strcmp(name,"settings")) np=PG_GRIND+clampi(js_int(kv,n,"tab",1),0,4);
         if(!strcmp(name,"home")) { if(page!=PG_HOME) go_page(PG_HOME,-1,now); }
         else if(np>=0){
-            if(np==PG_SYS){ static const char*const SECK[]={"display","clock","schedule","stock"}; sec_open=-1; scroll[PG_SYS]=0;
+            if(np==PG_SYS){ static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; sec_open=-1; scroll[PG_SYS]=0;
                 if(js_str(kv,n,"section",sn,sizeof sn)) for(int k=0;k<NSEC;k++) if(!strcmp(sn,SECK[k])){ sec_open=k; scroll[PG_SYS]=clampf((float)(k*ROW_P),0,scroll_max(PG_SYS)); } }
             if(page!=np) go_page(np,1,now); }
         else if(!strcmp(name,"diag")){ if(page!=PG_DIAG){ diag_from=PG_SYS; go_page(PG_DIAG,1,now); } }
@@ -7397,6 +7954,11 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         else if(!strcmp(name,"updates")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_UPD,now); }   /* OTA phase 3 */
         else ok=0;
         jb(&j,"{\"ok\":%s,\"page\":\"%s\"",ok?"true":"false",sim_page_key());
+    }
+    else if(!strcmp(cmd,"nfc")){                            /* CoffeeSense NFC: one helper event line, parsed by the device's parser (nfc_line) */
+        static char ln[1100]; int ok=js_str(kv,n,"line",ln,sizeof ln)&&ln[0];
+        if(ok){ nfc_line(ln,now); ui_kick=1; }
+        jb(&j,"{\"ok\":%s,\"state\":\"%s\",\"layer\":%s,\"applying\":%s",ok?"true":"false",NST_KEY[nfc.st],tagl.on?"true":"false",tagap.active?"true":"false");
     }
     else if(!strcmp(cmd,"touch")){ sim_touch_inject(js_int(kv,n,"x",CX),js_int(kv,n,"y",CY),js_int(kv,n,"ms",80),now); jb(&j,"{\"ok\":true"); }
     else if(!strcmp(cmd,"boot_flag")){                      /* SYSTEM -> BOOT UI -> choose -> SAVE (sys_confirm -> boot_flag_set w/ guard) */
@@ -7471,10 +8033,10 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         } else if(view==V_MAIN){                                               /* v6.17: every page but HOME: "back" (the header) */
             LT_R("back",PBACK_X0,PBACK_Y0,PBACK_W,PBACK_H);
             if(pg_list(page)){
-                static const char*const SECK[]={"sec_display","sec_clock","sec_schedule","sec_stock"};
+                static const char*const SECK[]={"sec_display","sec_clock","sec_schedule","sec_stock","sec_nfc"};
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":(rw[k].a==X_BOOTUI?"boot_ui":"switch_now")))),64,y,352,ROW_H); }
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":"switch_now"))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -7634,6 +8196,7 @@ int main(int argc,char**argv){
     if((e=getenv("MERAKIPLUS_LANGFILE"))) snprintf(lang_path,sizeof lang_path,"%s",e);
     if((e=getenv("MERAKIPLUS_SCHEDFILE"))) snprintf(sched_path,sizeof sched_path,"%s",e);   /* v6.16 */
     if((e=getenv("MERAKIPLUS_SOUNDFILE"))) snprintf(snd_path,sizeof snd_path,"%s",e);       /* v6.18 */
+    if((e=getenv("MERAKIPLUS_PRESETFILE"))) snprintf(pre_path,sizeof pre_path,"%s",e);      /* CoffeeSense NFC: the presets file (nfc= + [tag]) */
     if(getenv("MERAKIPLUS_SWITCH_DRY")) sw_dry=1;
     if(getenv("MERAKIPLUS_NOBOOTPUSH")) bp_on=0;
     SIM_ENV
@@ -7673,6 +8236,7 @@ int main(int argc,char**argv){
         snd_tick(now);                     /* v6.18: start jingle + per-boiler ready tones (display/audio only, no frames) */
         ota_step(now);                     /* v6.21: healthy marker + one-time notices */
         upd_step(now);                     /* OTA phase 3: poll the updater the user started (status file + waitpid) */
+        nfc_step(now);                     /* CoffeeSense NFC: helper lifecycle + events + poll gate + the tag apply (single-word frames) */
 #ifdef DEVICE_RT
         ota_reload_step(now);              /* v6.21: exec-reload into a newly installed release, when idle */
 #endif
@@ -7753,6 +8317,7 @@ static void sim_run(ms_t ms){
         if(pv_sched) sched_step(sim_now);  /* v6.16 (only where a scenario/selftest switches it on) */
         snd_tick(sim_now);                 /* v6.18: the sound engine (the preview build only logs) */
         upd_step(sim_now);                 /* OTA phase 3 (the selftest's fake updater) */
+        nfc_step(sim_now);                 /* CoffeeSense NFC (events injected by the selftest) */
         sim_last=ui_frame(sim_now);
     }
 }
@@ -9344,11 +9909,11 @@ static void st_v617(void){
       printf("       %d settings: GRIND %d · BREW %d · WATER %d · STEAM %d · SYSTEM %d in %d sections + %d actions (v6.16: BREW 9 · STEAM·WATER 5 · SYSTEM 15 + 2 actions, three flat lists)\n",NSET,
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
-               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==2&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
+               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==3&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
       st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 6, WATER 2, STEAM 2 — each at most 2 rows away from fitting without scrolling (4 rows are in view above HOLD TO START)",
                page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==6&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=2*ROW_P); }
     /* ---- (2) reachability with real taps: every setting in <= 3 taps from HOME, and back with the chevron — no frame on the way ---- */
-    { int maxt=0, maxd=0; ok=1;
+    { int maxt=0, maxd=0, nst0=nfc.st; ok=1; nfc.st=NST_READY;            /* CoffeeSense NFC: a reader answers, so SYSTEM › NFC TAGS is there */
       for(int i=0;i<NSET;i++){ if(i==S_HOTT) continue;
           st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier;
           if(pg_feat(pg)){ tap(ACT_X[pg-PG_GRIND],ACT_Y); taps++; st_settle(); }
@@ -9362,13 +9927,13 @@ static void st_v617(void){
           tap(CX,PG_TITLE_Y+6); st_settle(); if(page!=PG_HOME) ok=0;
           if(wq.n||txq_len){ ok=0; printf("     %s: navigating queued/sent a frame\n",TR(SET[i].label)); }
           if(taps>maxt) maxt=taps; if(drags>maxd) maxd=drags; }
-      printf("       worst case: %d taps (+ %d scroll drag(s)) from HOME to an editor\n",maxt,maxd);
+      nfc.st=nst0; printf("       worst case: %d taps (+ %d scroll drag(s)) from HOME to an editor\n",maxt,maxd);
       st_check("reachability: every setting's editor opens by TAPS from HOME — feature settings in 2 (icon, row), SYSTEM settings in 3 (gear, section, row) — and the chevron leads back the same way; no frame is sent while navigating",ok&&maxt<=3);
       st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_STOCK)+25); st_settle(); int kb=row_find(PG_SYS,RK_X,X_BOOTUI);
       tap(240,row_y0(PG_SYS,kb)-(int)scroll[PG_SYS]+25); st_settle(); int x1=view==V_SYS&&xsel==X_BOOTUI; tap(CX,57); st_settle();
       tap(240,row_y0(PG_SYS,kb+1)-(int)scroll[PG_SYS]+25); st_settle(); int x2=view==V_SYS&&xsel==X_SWITCH; tap(CX,57); st_settle();
-      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==NSEC+2;
-      tap(240,row_y0(PG_SYS,NSEC)+25); st_settle(); int dg=page==PG_DIAG&&diag_from==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle(); int bs1=page==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle();
+      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+2;
+      tap(240,row_y0(PG_SYS,nsec_vis())+25); st_settle(); int dg=page==PG_DIAG&&diag_from==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle(); int bs1=page==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle();
       st_check("SYSTEM: BOOT UI and SWITCH TO ORIGINAL NOW open from STOCK UI; a tap on the open header closes the section again; the DIAGNOSTICS row opens DIAGNOSTICS, whose chevron leads back to SYSTEM and from there to HOME",x1&&x2&&cl&&dg&&bs1&&page==PG_HOME&&wq.n==0&&txq_len==0);
       st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); st_settle(); int o1=sec_open==SEC_DISPLAY&&row_find(PG_SYS,RK_SET,S_UILANG)==1;
       { int g[]={240,360, 240,330, 240,100}; st_gest(g,3); sim_run(100); }                                      /* DISPLAY is open: SCHEDULE's header is below the fold -> scroll (v6.18: 6 rows in DISPLAY · SOUND) */
@@ -9435,7 +10000,7 @@ static void st_v617(void){
       int bad=0; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KCON||k==KDL||k==KDV||k==KDF) continue; for(int lg=0;lg<NLANG;lg++){ const char*t=STR[lg][i];
             if(strstr(t,"CONFIG ONLY")||strstr(t,"KUN CONFIG")||strstr(t,"CMD8")||strstr(t,"CONFIG.JSON")||strstr(t,"OR STOP")||strstr(t,"ELLER STOP")||strstr(t,"EST.")){ bad++; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],t); } } }
       printf("       string table: %d ids (v6.16: 449)\n",NSTR);
-      st_check("text: no user-facing string says CONFIG ONLY / CONFIG.JSON / CMD8 / '· OR STOP' / 'EST.' any more; the string table is smaller than v6.16's 449 ids although v6.17 adds pages (v6.18's sound block aside)",bad==0&&NSTR-(TX_DV_SO_DROP-TX_SL_SOUND+1)-(TX_DV_WD_FAULT-TX_ER_E2_SCALE+1)-(TX_ER_E2_NOFLOW-TX_ER_E3_TANK+1)-(TX_PH_BEAN-TX_PH_BEAN+1)-(TX_H_BEAN-TX_G_BEAN+1)-(TX_T_UPD_NEXT-TX_UPD_ROW+1)<449);   /* v6.18: the sound feature's own strings (one contiguous block) are not counted; v6.22: nor the water gate's; v6.24: nor the water tank's; v6.25: nor the bean container's (chip + the G/H pair); OTA phase 3: nor SYSTEM › UPDATES' block */
+      st_check("text: no user-facing string says CONFIG ONLY / CONFIG.JSON / CMD8 / '· OR STOP' / 'EST.' any more; the string table is smaller than v6.16's 449 ids although v6.17 adds pages (v6.18's sound block aside)",bad==0&&NSTR-(TX_DV_SO_DROP-TX_SL_SOUND+1)-(TX_DV_WD_FAULT-TX_ER_E2_SCALE+1)-(TX_ER_E2_NOFLOW-TX_ER_E3_TANK+1)-(TX_PH_BEAN-TX_PH_BEAN+1)-(TX_H_BEAN-TX_G_BEAN+1)-(TX_T_UPD_NEXT-TX_UPD_ROW+1)-(TX_DV_NFC_NOREC-TX_SL_NFC+1)<449);   /* v6.18: the sound feature's own strings (one contiguous block) are not counted; v6.22: nor the water gate's; v6.24: nor the water tank's; v6.25: nor the bean container's (chip + the G/H pair); OTA phase 3: nor SYSTEM › UPDATES' block */
       st_home(); home_model(sim_now); int one=!strcmp(hm.hint1,TR(TX_C_HINT))&&hm.hint2==NULL&&!strcmp(hm.label,TR(TX_H_BOILER))&&!st_has(hm.label,"\xC2\xB7");
       reg[33]=0x0141; sim_run(600); home_model(sim_now); fmt_fix(a,sizeof a,sv(S_GRINDW),1); snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a); int g=!strcmp(hm.label,TR(TX_H_DOSE))&&!st_has(hm.label,a)&&!strcmp(hm.sub,b)&&sub_font(&hm)==F_S;
       st_check("HOME: one hint line; the label is the name of the number only ('BREW BOILER', 'DOSE' — no '· NOW', no repeated target); during an activity the target is said once, in F_S ('STOPS AT 18.5 G')",one&&g); }
@@ -10041,7 +10606,7 @@ static void st_ota3(const char*dir){
     /* the entry row */
     nav_open(PG_SYS,sim_now); st_settle();
     int kr=row_find(PG_SYS,RK_UPD,0); char us[32]; uint32_t uc=upd_summary(us,sizeof us); char vv[24]; snprintf(vv,sizeof vv,"%s",MERAKIPLUS_VERSION);
-    st_check("SYSTEM: the UPDATES entry is the row below DIAGNOSTICS; its value is the installed version (grey) while nothing is known",kr==NSEC+1&&!strcmp(us,vv)&&uc==C_TXT3);
+    st_check("SYSTEM: the UPDATES entry is the row below DIAGNOSTICS; its value is the installed version (grey) while nothing is known",kr==nsec_vis()+1&&!strcmp(us,vv)&&uc==C_TXT3);
     scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(200);
     int yu=(int)(row_y0(PG_SYS,kr)-scroll[PG_SYS]); int hit=hit_test(240,yu+25,sim_now)==T_ROW0+kr&&yu+ROW_H<=LIST_VY1;
     tap(240,yu+25); st_settle();
@@ -10505,6 +11070,176 @@ static void st_grind_size(void){
       st_check("layout (EN + DA): the ruler sits between GRIND MODE and HOLD TO START (y 214..342, below the last row, the tab clear of the title), title / FINE / COARSE / tab fit the scale and the circle",ok&&band&&page_rows(PG_GRIND)==2); }
     sim_reset();
 }
+/* ================= CoffeeSense NFC read (docs/nfc-plan.md §9.1 "st_tag") =================
+ * The device's own parser and apply path with the helper's event lines injected; the helper itself (reader, MIFARE READ, key lookup,
+ * Base64/AES/JSON) is tested by tests/test_nfc.py. Every check here also proves that config.json is never written by a tag. */
+static void st_csl(char*o,size_t n,const char*pid,int pw,int bt,int bw,int gs,const char*n1){   /* one helper "tag" event (cs); -1 = field missing */
+    char a[96]=""; size_t l=0;
+    if(gs>=0) l+=(size_t)snprintf(a+l,sizeof a-l,"\"gs\":%d,",gs);
+    if(pw>=0) l+=(size_t)snprintf(a+l,sizeof a-l,"\"pw\":%d,",pw);
+    if(bt>=0) l+=(size_t)snprintf(a+l,sizeof a-l,"\"bt\":%d,",bt);
+    if(bw>=0) l+=(size_t)snprintf(a+l,sizeof a-l,"\"bw\":%d,",bw);
+    snprintf(o,n,"{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"3B9C11F0\",\"pid\":\"%s\",\"cs\":{%s\"n1\":\"%s\",\"n2\":\"Example Roaster\",\"o1\":\"Colombia\",\"o2\":\"Huila\",\"o3\":\"\","
+               "\"f1\":\"Cocoa\",\"f2\":\"Cherry\",\"f3\":\"\",\"el\":\"1200\",\"pr\":\"3\",\"ct\":\"1\",\"rl\":\"3\",\"bgn\":\"1.1.1\"}}",pid,a,n1);
+}
+/* the cmd6 frames on the wire since txq_len=0, as "sub:value" (single-word frames) or "sub/len" (anything else) */
+static void st_nfc_wire(char*o,size_t n){
+    char fr[24][96]; int k=st_txq_frames(fr,24); size_t l=0; o[0]=0;
+    for(int i=0;i<k;i++){ unsigned a[40]; int c=0; const char*p=fr[i];
+        while(*p&&c<40){ a[c++]=(unsigned)strtoul(p,(char**)&p,16); while(*p==' ') p++; }
+        if(c<5||a[0]!=0xAA||a[1]!=0x55||a[2]!=0x06) continue;
+        int w=a[4]==1&&c>=7? snprintf(o+l,n-l,"%s%u:%u",l?" ":"",a[3],a[5]|(a[6]<<8)) : snprintf(o+l,n-l,"%s%u/%u",l?" ":"",a[3],a[4]);
+        if(w<0||(size_t)w>=n-l) break; l+=(size_t)w; }
+}
+static void st_nfc_wait(int ms){ for(int t=0;t<ms;t+=40){ usleep(10000); sim_run(40); } }
+static void st_nfc(const char*dir){
+    printf("== selftest: CoffeeSense NFC read — helper events -> tag recipe (single-word frames, rollback), bean card, DIAGNOSTICS ==\n");
+    char kpp[256], kcp[sizeof cfg_path], cfgc[400], m0[33], m1[33], ln[1200], wire[400];
+    snprintf(kpp,sizeof kpp,"%s",pre_path); snprintf(pre_path,sizeof pre_path,"%s/presets",dir); unlink(pre_path);
+    snprintf(kcp,sizeof kcp,"%s",cfg_path); snprintf(cfgc,sizeof cfgc,"%s/nfc_config.json",dir); copy_file(kcp,cfgc); snprintf(cfg_path,sizeof cfg_path,"%s",cfgc);
+    st_home(); wq.sim_ack=1; st_file_md5(cfg_path,m0); int cw0=cfg_writes;
+    int g0=sv(S_GRINDW), t0=sv(S_BREWT), y0=sv(S_BREWW);                 /* config.json's values (the base) */
+    memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap);
+    /* (1) the section is hidden until a reader answers; ready -> shown, key FOUND */
+    int h0=!nfc_shown()&&row_find(PG_SYS,RK_SEC,SEC_NFC)<0;
+    nfc_line("{\"ev\":\"ready\",\"chip\":\"0x92\",\"key\":\"stock\"}",sim_now);
+    char rd[28],ky[28],la[28],ct[28],rc[72]; uint32_t c1,c2,c3; diag_nfc_text(rd,&c1,ky,&c2,la,ct,rc,&c3);
+    char kexp[40]; snprintf(kexp,sizeof kexp,"%s · %s",TR(TX_DV_NFC_KSTOCK),TR(TX_DV_NFC_KFOUND));
+    st_check("NFC: hidden without a reader (no SYSTEM section); 'ready' shows SYSTEM › NFC TAGS and DIAGNOSTICS says READY · 0x92 / STOCK · FOUND (a key source, never key bytes)",
+             h0&&nfc_shown()&&row_find(PG_SYS,RK_SEC,SEC_NFC)==SEC_NFC&&nfc.st==NST_READY&&!strcmp(ky,kexp)&&strstr(rd,"0x92")&&c1==C_OK);
+    /* (2) parser fuzz: nothing crashes, nothing is applied, no frame */
+    { static const char*const F[]={"","{","{\"ev\":","{\"ev\":42}","[1,2,3]","{\"ev\":\"tag\"}","{\"ev\":\"tag\",\"kind\":\"cs\",\"pid\":\"zz\",\"cs\":{}}",
+        "{\"ev\":\"tag\",\"kind\":\"cs\",\"pid\":\"12345678\",\"cs\":[1,2]}","{\"ev\":\"tag\",\"kind\":\"cs\",\"pid\":\"12345678\",\"cs\":{\"pw\":\"180\",\"bt\":\"93\",\"bw\":\"36\"}}",
+        "{\"ev\":\"tag\",\"kind\":\"cs\",\"pid\":\"12345678\",\"cs\":{\"pw\":-5,\"bt\":1e9,\"bw\":99999999999}}","{\"ev\":\"nonsense\"}","{\"ev\":\"tag\",\"kind\":\"cs\",\"pid\":\"1234567\",\"cs\":{\"pw\":180}}"};
+      txq_len=0; long b0=nfc.n_bad; for(unsigned i=0;i<sizeof F/sizeof F[0];i++){ nfc_line(F[i],sim_now); sim_run(100); toast.dur=0; if(view==V_SYS) sys_close(sim_now); tr.type=0; }
+      char big[1300]; memset(big,'{',sizeof big-1); big[sizeof big-1]=0; nfc_line(big,sim_now);
+      st_nfc_wire(wire,sizeof wire);
+      st_check("NFC: event parser fuzz (empty, truncated, wrong types, numbers as strings, negative/huge numbers, bad pid, unknown event, 1.3 KB of '{'): no crash, no tag recipe, no frame",
+               !tagl.on&&!wire[0]&&wq.n==0&&nfc.n_bad>b0&&sv(S_GRINDW)==g0&&sv(S_BREWT)==t0); }
+    /* (3) APPLY ON TAP: dose 18.8 -> word 4 = 188, tag 93 °C -> word 11 = 880 (stock: ×10 − 50), yield 36 -> 360 = the mirror -> no frame */
+    st_home(); wq.sim_ack=1; nfc.st=NST_READY; txq_len=0; reg[4]=185; reg[11]=870; reg[23]=360;
+    st_csl(ln,sizeof ln,"9c1f02ab",188,93,36,12,"Example Coffee"); nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+    int pf=file_has(pre_path,"[tag]\nsrc=9c1f02ab\nd=188\nbt=880\nbw=360\n")&&file_has(pre_path,"c.pw=18.8\n")&&file_has(pre_path,"c.n1=Example Coffee\n")&&file_has(pre_path,"nfc=tap\n");
+    st_file_md5(cfg_path,m1);
+    st_check("NFC: a tap applies the recipe with stock's arithmetic as single-word frames, only where the controller differs: sub4=188, sub11=880 (93 °C ×10 − 50), word 23 already 360 -> no frame",
+             !strcmp(wire,"4:188 11:880")&&sv(S_GRINDW)==188&&sv(S_BREWT)==880&&sv(S_BREWW)==360&&reg[4]==188&&reg[11]==880);
+    st_check("NFC: the tag recipe is a layer in merakiplus's own presets file ([tag] src/d/bt/bw + the card's c.* lines); config.json is NOT written (md5 + write counter unchanged)",
+             pf&&tagl.on&&tagl.base[0]==g0&&tagl.base[1]==t0&&tagl.base[2]==y0&&!strcmp(m0,m1)&&cfg_writes==cw0);
+    { SysT t; sys_text(&t); char rx[80]; snprintf(rx,sizeof rx,TR(TX_TAG_RECIPE_SET),"18.8 G","36 G","93\xC2\xB0","88.0\xC2\xB0"); char gx[40]; snprintf(gx,sizeof gx,TR(TX_TAG_GRINDER),12);
+      st_check("NFC: the bean card opens (EXAMPLE ROASTER · recipe 18.8 G → 36 G · 93° (SET 88.0°) · GRINDER 12) with CLEAR (no toast over the card)",
+               view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_APPLIED&&!strcmp(t.sub,"EXAMPLE ROASTER")&&!strcmp(t.status,rx)&&!strcmp(t.note,gx)&&!strcmp(t.ok,TR(TX_TAG_B_CLEAR))&&!toast.dur); }
+    { uint16_t a[30],p[3]; boot_push_words(a,p); memset(&wq,0,sizeof wq); wq.sim_ack=1; act_push(ACT_GRIND); int gd=wq.n==1&&wq.q[0].w[1]==188; wq.n=0; act_push(ACT_BREW);
+      int bt=0; for(int i=0;i<wq.n;i++) if(wq.q[i].sub==5&&wq.q[i].w[6]==880) bt=1; wq.n=0;
+      st_check("NFC: everything that pushes uses the tag's values — the GRIND start frame (dose 188), the BREW start frame (word 11 = 880) and the boot push",gd&&bt&&a[3]==188&&a[10]==880&&a[22]==360); }
+    /* (4) once per arrival: the same payload again within 2 s (field-edge flapping) -> nothing */
+    txq_len=0; long na=nfc.n_apply; nfc_line(ln,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire); int d1=!wire[0]&&nfc.n_apply==na;
+    sim_run(NFC_CARD_MS); int ac=view==V_MAIN;
+    st_check("NFC: the same payload again within 2 s (field edge) changes nothing (no frame, no second apply); the card closes by itself after 8 s",d1&&ac);
+    /* (5) a tag resting on the reader when the helper starts, that IS the stored recipe -> nothing */
+    nfc.n_since_start=0; nfc.last_pid[0]=0; txq_len=0; nfc_line(ln,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire);
+    st_check("NFC: at helper start a resting tag whose payload is the stored recipe (pid = [tag] src) does nothing (no card pop-up, no frame)",!wire[0]&&nfc.n_apply==na&&view==V_MAIN);
+    /* (6) out of range: tag 85 °C -> 800 < 850 (BREW TEMP min) is SKIPPED (not clamped); dose + yield apply */
+    st_nfc_wait(0); nfc.t_pid=-100000; txq_len=0; st_csl(ln,sizeof ln,"0badc0de",150,85,40,-1,"Low Temp"); nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+    { SysT t; sys_text(&t); char nx[80],f[24]; snprintf(f,sizeof f,"%s 85\xC2\xB0",TR(TX_TAG_F_TEMP)); snprintf(nx,sizeof nx,TR(TX_TAG_RANGE),f);
+      st_check("NFC: a value outside the editor's range is skipped, not clamped (85 °C -> 800 < 850): only sub4=150 and sub23=400; BREW TEMP keeps the previous value; the card says TEMP 85° · OUT OF RANGE, NOT SET (amber)",
+               !strcmp(wire,"4:150 23:400")&&sv(S_BREWT)==880&&sv(S_GRINDW)==150&&sv(S_BREWW)==400&&!strcmp(t.note,nx)&&t.c_note==C_WARN&&tagl.base[1]==t0&&tagl.base[0]==g0); }
+    /* (7) nothing usable at all -> card only (no APPLY/CLEAR), toast, no frame */
+    sys_close(sim_now); tr.type=0; txq_len=0; st_csl(ln,sizeof ln,"deadbeef",310,102,100,101,"Too Much"); nfc_line(ln,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire);
+    st_check("NFC: a tag with no value the editor allows (31.0 g, 102 °C, 100 g): the card is shown with BACK only, no frame, the recipe stays",
+             !wire[0]&&view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_INFO&&sys_locked()&&!strcmp(tagl.src,"0badc0de"));
+    sys_close(sim_now); tr.type=0;
+    /* (8) NACK on the second word -> the first one is rolled back, nothing changes, TAG NOT APPLIED */
+    { char pb[2048]; int pn=0,fd=open(pre_path,O_RDONLY); if(fd>=0){ pn=(int)read(fd,pb,sizeof pb-1); close(fd); } if(pn<0) pn=0; pb[pn]=0;
+      txq_len=0; long nf=nfc.n_fail, ok0=wq.n_ok; st_csl(ln,sizeof ln,"0a0b0c0d",200,95,40,-1,"Nack"); nfc_line(ln,sim_now);
+      for(int i=0;i<40&&wq.n_ok==ok0;i++) sim_run(33);
+      wq.sim_ack=0; for(int i=0;i<40&&!(tagap.active&&tagap.stage==2);i++) sim_run(33); wq.sim_ack=1; sim_run(600); st_nfc_wire(wire,sizeof wire);
+      int same=file_has(pre_path,pb);
+      st_check("NFC: a NACK on the 2nd word rolls the 1st back (sub4=200, sub11=900 ×2 unacknowledged, then sub4=150): values, layer and file unchanged, toast 'TAG NOT APPLIED'",
+               !strcmp(wire,"4:200 11:900 11:900 4:150")&&reg[4]==150&&sv(S_GRINDW)==150&&sv(S_BREWT)==880&&same&&nfc.n_fail==nf+1&&!strcmp(toast.msg,TR(TX_TAG_FAIL))&&!tagap.active&&view==V_MAIN); }
+    /* (9) busy guard: during an activity / without link the tap is dropped (toast), nothing is queued for later; the poll gate is closed */
+    { txq_len=0; nfc.t_pid=-100000; act.pending=ACT_BREW; int pg=!nfc_want_poll(sim_now); st_csl(ln,sizeof ln,"11112222",190,92,36,-1,"Busy"); nfc_line(ln,sim_now);
+      int bz=!strcmp(toast.msg,TR(TX_TAG_BUSY)); act.pending=ACT_NONE; sim_run(800); st_nfc_wire(wire,sizeof wire); int b1=!wire[0]&&sv(S_GRINDW)==150;
+      nfc.t_pid=-100000; nfc.last_pid[0]=0; sim_link=0; last_rx_ms=sim_now-60000; sim_run(100); nfc_line(ln,sim_now); int b2=!strcmp(toast.msg,TR(TX_TAG_BUSY)); sim_link=1; sim_run(800); st_nfc_wire(wire,sizeof wire);
+      st_check("NFC: busy guard — during a pending brew (poll gate closed too) or without the controller link a tap is dropped with 'BUSY · TAP THE TAG AGAIN', nothing is pushed later",
+               pg&&bz&&b1&&b2&&!wire[0]&&sv(S_GRINDW)==150&&nfc_want_poll(sim_now)); }
+    /* (10) ASK FIRST: the card with APPLY, nothing pushed before the tap */
+    { nfcc.mode=NFM_ASK; nfc.t_pid=-100000; nfc.last_pid[0]=0; txq_len=0; st_csl(ln,sizeof ln,"33334444",190,92,38,8,"Ask Me"); nfc_line(ln,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire);
+      SysT t; sys_text(&t); int a1=!wire[0]&&view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_ASK&&!strcmp(t.ok,TR(TX_TAG_B_APPLY))&&sv(S_GRINDW)==150;
+      activate(T_SAVE,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+      st_check("NFC: ASK FIRST opens the card with APPLY and pushes nothing; APPLY then sends sub4=190, sub11=870, sub23=380 and keeps the card (CLEAR)",
+               a1&&!strcmp(wire,"4:190 11:870 23:380")&&tcv.mode==CV_APPLIED&&sv(S_BREWT)==870&&!strcmp(tagl.src,"33334444")); nfcc.mode=NFM_TAP; }
+    /* (11) a SAVE of BREW TEMP while the layer is active writes config.json as before and takes that field out of the layer */
+    /* (12) CLEAR: the values under the layer (config.json's) are pushed back, the layer and its file block are gone */
+    { sys_close(sim_now); tr.type=0; tag_view_stored(sim_now); int st0=view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_STORED;
+      char wx[64]=""; { int bv[3]={g0,t0,y0}, l=0; for(int k=0;k<NTF;k++) if(reg[TAG_W[k]]!=bv[k]) l+=snprintf(wx+l,sizeof wx-l,"%s%d:%d",l?" ":"",TAG_W[k],bv[k]); }
+      txq_len=0; activate(T_SAVE,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+      int fl=!file_has(pre_path,"[tag]")&&file_has(pre_path,"nfc=tap\n");
+      st_check("NFC: SYSTEM › NFC TAGS › BEAN CARD shows the stored card; CLEAR pushes config.json's values back (single words) and removes the [tag] block; the card then says NO TAG RECIPE (BACK only)",
+               st0&&!strcmp(wire,wx)&&!tagl.on&&fl&&sv(S_GRINDW)==g0&&sv(S_BREWT)==t0&&sv(S_BREWW)==y0&&tcv.mode==CV_NONE&&sys_locked()&&!strcmp(toast.msg,TR(TX_TAG_CLEARED))); }
+    st_file_md5(cfg_path,m1);
+    st_check("NFC: after taps, skips, a rollback, ASK FIRST and CLEAR config.json is byte-identical and was never written",!strcmp(m0,m1)&&cfg_writes==cw0);
+    /* (13) reboot: the layer survives (settings_load reads config, then the presets file) */
+    { sys_close(sim_now); tr.type=0; nfc.t_pid=-100000; nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"55556666",175,94,42,-1,"Persist"); nfc_line(ln,sim_now); sim_run(800);
+      settings_load(); int r1=sv(S_GRINDW)==175&&sv(S_BREWT)==890&&sv(S_BREWW)==420&&tagl.on&&!strcmp(tagl.src,"55556666")&&tagl.base[1]==t0;
+      memset(&tagl,0,sizeof tagl); { const char*hf="nfc=ask\n[tag]\nsrc=XYZ\nd=5000\nbt=855\nbw=abc\nc.n1=Hostile\n[tag]\nd=200\n"; put_bytes(pre_path,hf,(int)strlen(hf)); } settings_load();
+      int r2=nfcc.mode==NFM_ASK&&sv(S_GRINDW)==g0&&sv(S_BREWT)==t0&&sv(S_BREWW)==y0&&!tagl.on;   /* bt 855 is off the 10-step grid, d out of range, bw not a number: no layer */
+      st_check("NFC: the tag recipe survives a restart (settings_load = config.json, then the presets file on top); a hostile presets file (bad src, out-of-range / off-grid / non-numeric values, a 2nd [tag]) yields no layer",
+               r1&&r2&&SET[S_NFC].val==NFM_ASK); unlink(pre_path); settings_load(); }
+    { nfc.t_pid=-100000; nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"77778888",175,94,42,-1,"Saved"); nfc_line(ln,sim_now); sim_run(800); sys_close(sim_now); tr.type=0;
+      detail_open(S_BREWT,sim_now); tr.type=0; edit_val=900; save_begin(sim_now); sim_run(800);
+      st_check("NFC: a SAVE of BREW TEMP while the recipe is active writes config.json as before (the user's edit) and takes only that field out of the layer",
+               cfg_writes==cw0+1&&sv(S_BREWT)==900&&tagl.on&&!tagl.has[1]&&tagl.has[0]&&sv(S_GRINDW)==175&&!file_has(pre_path,"\nbt=")&&file_has(pre_path,"d=175\n")); }
+    /* (14) unreadable / other / no key */
+    { const char*E[3]={"{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"01020304\",\"err\":\"auth\"}","{\"ev\":\"tag\",\"kind\":\"other\",\"uid\":\"04A1B2C3D4E580\",\"sak\":\"00\"}",
+                       "{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"01020304\",\"err\":\"nokey\"}"}; const short T[3]={TX_TAG_UNREADABLE,TX_TAG_UNSUPPORTED,TX_TAG_NOKEY}; int ok=1;
+      for(int i=0;i<3;i++){ txq_len=0; toast.dur=0; nfc_line(E[i],sim_now); sim_run(200); st_nfc_wire(wire,sizeof wire); if(strcmp(toast.msg,TR(T[i]))||wire[0]||view!=V_MAIN) ok=0; }
+      diag_nfc_text(rd,&c1,ky,&c2,la,ct,rc,&c3); char lx[28]; snprintf(lx,sizeof lx,TR(TX_DV_NFC_LERR),"NOKEY");
+      st_check("NFC: an unreadable MIFARE tag, a non-MIFARE tag and a missing key each give their own toast and push nothing; DIAGNOSTICS' LAST TAG names the error",ok&&!strcmp(la,lx)); }
+    /* (15) OFF: no events handled; the rows stay so it can be switched back on */
+    { nfcc.mode=NFM_OFF; nfc.st=NST_NONE; long nt=nfc.n_apply; nfc.t_pid=-100000; nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"99990000",160,92,36,-1,"Off"); nfc_line(ln,sim_now); sim_run(400);
+      diag_nfc_text(rd,&c1,ky,&c2,la,ct,rc,&c3);
+      st_check("NFC: NFC TAGS = OFF ignores tags, keeps SYSTEM › NFC TAGS visible (to switch it back on) and DIAGNOSTICS says OFF",nfc.n_apply==nt&&nfc_shown()&&!strcmp(rd,TR(TX_E_OFF))&&!nfc_want_poll(sim_now));
+      nfcc.mode=NFM_TAP; }
+    /* (16) text folding to the stroke font */
+    { static const char*const I[][2]={{"Café Ñandú – Ethiopia ‘Yirgacheffe’","CAFE NANDU - ETHIOPIA 'YIRGACHEFFE'"},{"Kaffe æøå ÆØÅ","KAFFE ÆØÅ ÆØÅ"},{"Straße Łódź","STRASSE LODZ"},
+        {"コーヒー","" },{"  spaced   out  ","SPACED OUT"},{"{x}|~`","(X)/-'"},{"☕ Brazil 🇧🇷","BRAZIL"},{"Ünïcödé","UNICODE"}};
+      int ok=1; char o[NFC_TXT*2],bad[16]; for(unsigned i=0;i<sizeof I/sizeof I[0];i++){ tag_fold(I[i][0],o,sizeof o); if(strcmp(o,I[i][1])||!glyphs_ok(o,bad,sizeof bad)){ ok=0; printf("     fold '%s' -> '%s' (want '%s')\n",I[i][0],o,I[i][1]); } }
+      st_check("NFC: tag text is folded to what the stroke font can draw (upper case, diacritics -> base letter, ÆØÅ kept, other scripts and emoji dropped, spaces collapsed)",ok); }
+    /* (17) the card and DIAGNOSTICS texts fit in both languages, in every state */
+    { int ok=1, kl=ui_lang; NfcCard c; card_clear(&c); c.valid=1; snprintf(c.pid,sizeof c.pid,"12345678");
+      snprintf(c.t[CT_N1],NFC_TXT,"A Very Long Coffee Name That Goes On And On"); snprintf(c.t[CT_N2],NFC_TXT,"Roastery With An Extraordinarily Long Name Indeed");
+      snprintf(c.t[CT_O1],NFC_TXT,"Ethiopia"); snprintf(c.t[CT_O2],NFC_TXT,"Yirgacheffe Kochere"); snprintf(c.t[CT_O3],NFC_TXT,"Gedeo Zone");
+      snprintf(c.t[CT_F1],NFC_TXT,"Bergamot"); snprintf(c.t[CT_F2],NFC_TXT,"Jasmine"); snprintf(c.t[CT_F3],NFC_TXT,"Stone Fruit"); snprintf(c.t[CT_EL],NFC_TXT,"2350");
+      snprintf(c.t[CT_PR],NFC_TXT,"2"); snprintf(c.t[CT_CT],NFC_TXT,"1"); snprintf(c.t[CT_RL],NFC_TXT,"5"); c.pw=188; c.bt=101; c.bw=99; c.gs=100;
+      for(int lg=0;lg<NLANG;lg++){ lang_set(lg);
+        for(int m=CV_NONE;m<=CV_INFO;m++){ tcv.mode=m; tcv.c=c; xsel=X_TAG; SysT t; sys_text(&t);
+          if(text_wf(t.title,F_S)>300||text_wf(t.sub,F_XS)>360||(t.status&&text_wf(t.status,F_XS)>KB[KST].maxw)||text_wf(t.note,F_XS)>KB[KNOTE].maxw||
+             text_wf(t.l1,F_XS)>KB[KF1].maxw||text_wf(t.l2,F_XS)>KB[KF2].maxw||text_wf(t.ok,F_XS)>104||text_wf(t.cancel,F_XS)>104||(t.hero&&text_wf(t.hero,F_M)>296)){
+              ok=0; printf("     [%s] card %s: sub '%s' status '%s' note '%s' l1 '%s' l2 '%s'\n",LANG_CODE[lg],CV_KEY[m],t.sub,t.status?t.status:"",t.note,t.l1,t.l2); } }
+        for(int s=NST_NONE;s<=NST_DEAD;s++){ nfc.st=s; snprintf(nfc.why,sizeof nfc.why,"%s",s==NST_ABSENT?"gpio0":""); diag_nfc_text(rd,&c1,ky,&c2,la,ct,rc,&c3);
+          if(text_wf(rd,F_XS)>KB[KDV].maxw||text_wf(ky,F_XS)>KB[KDV].maxw||text_wf(la,F_XS)>KB[KDV].maxw||text_wf(ct,F_XS)>KB[KDV].maxw||text_wf(rc,F_XS)>DG_FULL_W+40){ ok=0; printf("     [%s] diag %s: '%s' '%s' '%s' '%s'\n",LANG_CODE[lg],NST_KEY[s],rd,ky,la,ct); } } }
+      lang_set(kl); xsel=-1; nfc.st=NST_READY;
+      st_check("NFC: bean card (every state, a long name / roaster / origin) and the DIAGNOSTICS cells fit their fields in EN and DA (long tag text is cut with …)",ok); }
+    /* (18) the real helper path: spawned when NFC TAGS is on (a stand-in with the same IPC), 'poll on' only while idle, 'quit' when switched OFF; no fd leaks */
+    { char fake[440],lp[440],sh[1600]; snprintf(fake,sizeof fake,"%s/fake_nfc.sh",dir); snprintf(lp,sizeof lp,"%s/fake_nfc.log",dir); unlink(lp);
+      st_csl(ln,sizeof ln,"abcdef01",181,92,36,-1,"From Helper");
+      int n=snprintf(sh,sizeof sh,"#!/bin/sh\n[ -e /dev/fd/9 ] && echo fd9=open >> '%s' || echo fd9=closed >> '%s'\necho '{\"ev\":\"ready\",\"chip\":\"0xB2\",\"key\":\"vendor\"}'\nsent=\n"
+                         "while read l; do echo \"$l\" >> '%s'; case \"$l\" in 'poll on') [ -z \"$sent\" ] && { echo '%s'; sent=1; };; quit) exit 0;; esac; done\nexit 0\n",lp,lp,lp,ln);
+      put_bytes(fake,sh,n); chmod(fake,0755);
+      unlink(pre_path); memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; nfcc.mode=NFM_TAP; st_home(); wq.sim_ack=1; txq_len=0;   /* no helper yet */
+      int fd9=open(lp,O_RDONLY|O_CREAT,0644); if(fd9>=0&&fd9!=9){ dup2(fd9,9); close(fd9); }
+      setenv("MERAKIPLUS_NFC_BIN",fake,1);                         /* the next nfc_step starts it */
+      for(int i=0;i<300&&strcmp(tagl.src,"abcdef01");i++){ usleep(10000); sim_run(40); } sim_run(400); st_nfc_wire(wire,sizeof wire);
+      int s1=nfc.pid>0&&nfc.st==NST_READY&&!strcmp(nfc.key,"vendor")&&!strcmp(nfc.keyst,"confirmed")&&tagl.on&&!strcmp(tagl.src,"abcdef01")&&!strcmp(wire,"4:181");
+      sys_close(sim_now); tr.type=0; act.pending=ACT_GRIND; sim_run(200); act.pending=ACT_NONE; sim_run(200);
+      nfcc.mode=NFM_OFF; for(int i=0;i<200&&(nfc.pid>0||nfc.fd>=0);i++){ usleep(10000); sim_run(40); }
+      close(9); unsetenv("MERAKIPLUS_NFC_BIN");
+      st_check("NFC: the helper is started when NFC TAGS is on (socketpair stdin/stdout, inherits no fd), gets 'poll on' only while idle ('poll off' for an activity), its tag is applied; OFF sends 'quit' and it is reaped (no signal)",
+               s1&&file_has(lp,"fd9=closed\npoll on\n")&&file_has(lp,"poll off\npoll on\n")&&file_has(lp,"quit\n")&&nfc.pid==0&&nfc.fd<0&&nfc.st==NST_NONE);
+      nfcc.mode=NFM_TAP; }
+    unlink(pre_path); snprintf(pre_path,sizeof pre_path,"%s",kpp); snprintf(cfg_path,sizeof cfg_path,"%s",kcp);
+    memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap); sim_reset();
+}
 static int selftest(const char*cfgsrc){
     int base_lang=ui_lang;
     printf("== selftest (UI language during the test: %s) ==\n",LANG_CODE[ui_lang]);
@@ -10731,7 +11466,7 @@ static int selftest(const char*cfgsrc){
     st_check("brewTemper 880 -> 870 (revert)",cfg_set_int("brewTemper",870));
     st_check("md5 after revert == baseline",!strcmp(cfg_md5,m0));
     /* the whole table: every editable field is saved as min, max and back */
-    { int ok=1,nf=0; for(int i=0;i<NSET;i++){ Setting*s=&SET[i]; if(s->flags&(SF_LOCK|SF_SENSOR|SF_LOCAL|SF_OWN|SF_SND)) continue; int o; nf++;
+    { int ok=1,nf=0; for(int i=0;i<NSET;i++){ Setting*s=&SET[i]; if(s->flags&(SF_LOCK|SF_SENSOR|SF_LOCAL|SF_OWN|SF_SND|SF_NFC)) continue; int o; nf++;
           if(!cfg_get_int(s->key,&o)||!cfg_set_int(s->key,s->min)||!cfg_set_int(s->key,s->max)||!cfg_set_int(s->key,o)){ ok=0; printf("     %s: %s\n",s->key,cfg_err); } }
       char nm[120]; snprintf(nm,sizeof nm,"all %d editable fields: save min -> max -> original",nf); st_check(nm,ok&&nf==21);
       st_check("md5 after a full table round trip == baseline",!strcmp(cfg_md5,m0)&&cfglen==on&&!memcmp(cfgbuf,orig,on)); }
@@ -10945,7 +11680,7 @@ static int selftest(const char*cfgsrc){
       /* v6.17: SYSTEM > STOCK UI. Closed: 5 rows (4 sections + DIAGNOSTICS), no scrolling. A tap on the STOCK UI header opens it and
        * brings it to the top; BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows. */
       mock_boot_b(root); page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0;
-      int closed=page_rows(PG_SYS)==NSEC+2&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==NSEC&&row_find(PG_SYS,RK_UPD,0)==NSEC+1&&row_y0(PG_SYS,NSEC)+ROW_H<=LIST_VY1;   /* OTA phase 3: + UPDATES below DIAGNOSTICS (one row of scrolling) */
+      int closed=page_rows(PG_SYS)==nsec_vis()+2&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;   /* OTA phase 3: + UPDATES below DIAGNOSTICS (one row of scrolling) */
       activate(T_ROW0+SEC_STOCK,tn); ns=row_find(PG_SYS,RK_X,X_BOOTUI);
       int yb=(int)(row_y0(PG_SYS,ns)-scroll[PG_SYS])+25, ys=(int)(row_y0(PG_SYS,ns+1)-scroll[PG_SYS])+25;
       st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3; less than one row of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
@@ -11205,6 +11940,7 @@ static int selftest(const char*cfgsrc){
     st_bean();                         /* v6.25: bean container (work_sta bit 8) */
     st_grind_size();                   /* the grinder size ruler (GRIND page) */
     st_result();                       /* issue #15: the persistent shot result */
+    st_nfc(dir);                       /* CoffeeSense NFC read: tag events -> tag recipe, bean card, DIAGNOSTICS */
     /* ============================ v6.15 ============================ */
     st_graph();
     printf("== selftest [%s]: %s (%d checks, %d failed) — work dir %s ==\n",LANG_CODE[base_lang],st_fail?"FAILED":"ALL OK",st_n,st_fail,dir);
@@ -11214,7 +11950,7 @@ static void dump_table(void){
     printf("#key\tlabel\tpage\tspec_tier\tmin\tmax\tstep\tdefault\thard\tlock\test\tsensor\tmcu\thint\n");
     static const char*const MW[]={"-","4","23","11","112","113","114","25","14","17","2"};
     for(int i=0;i<NSET;i++){ const Setting*s=&SET[i];
-        if(s->flags&(SF_LOCAL|SF_OWN|SF_SND)) continue;   /* merakiplus's own settings (UI language, v6.16 schedule, v6.18 sound) are not spec parameters */
+        if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC)) continue;   /* merakiplus's own settings (UI language, v6.16 schedule, v6.18 sound, NFC TAGS) are not spec parameters */
         printf("%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",s->key?s->key:"-",TR(s->label),TR(TIER_NAME[s->tier]),s->ptier,s->min,s->max,s->step,s->def,s->hard,
                !!(s->flags&SF_LOCK),!!(s->flags&SF_EST),!!(s->flags&SF_SENSOR),MW[s->mcu],s->hint?TR(s->hint):"-"); }
 }
@@ -11254,7 +11990,8 @@ int main(int argc,char**argv){
     gfx_init(); lang_set(pv_lang);
     snprintf(sched_path,sizeof sched_path,"%s/_preview_schedule",out);   /* v6.16: never the host's /new_customer (the selftest uses its work dir) */
     snprintf(snd_path,sizeof snd_path,"%s/_preview_sound",out);           /* v6.18: likewise */
-    if(!strcmp(out,"--selftest")){ snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); return selftest(cfgsrc); }
+    snprintf(pre_path,sizeof pre_path,"%s/_preview_presets",out);         /* CoffeeSense NFC: likewise */
+    if(!strcmp(out,"--selftest")){ snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
     if(!strcmp(out,"--dump-strings")){ dump_strings(); return 0; }
     if(!strcmp(out,"--textw")){ for(int i=ai+1;i<argc;i++) printf("%4d %4d %4d %4d %4d  %s\n",text_w(argv[i],F_XS),text_w(argv[i],F_S),text_w(argv[i],F_M),text_w(argv[i],F_L),text_w(argv[i],F_XL),argv[i]); return 0; }
@@ -11480,6 +12217,20 @@ int main(int argc,char**argv){
     sim_reset(); PV_UPD("","6.26"); upd.ok=0; snprintf(upd.error,sizeof upd.error,"net"); page=PG_SYS; sim_run(300); sys_open(X_UPD,sim_now); toast_show(TR(TX_T_UPD_NET),C_WARN,sim_now); sim_run(600); dump(out,"140_updates_no_connection");
     memset(&upd,0,sizeof upd); ota.pend[0]=0; unsetenv("MERAKIPLUS_UPD_BIN");
 #undef PV_UPD
+    /* CoffeeSense NFC read: SYSTEM › NFC TAGS, the bean card (applied / ask first / a skipped value / empty), DIAGNOSTICS › NFC */
+    { char ln[1200];
+#define PV_NFC() do{ unlink(pre_path); sim_reset(); sim_run(400); toast.dur=0; memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap); \
+        nfc_line("{\"ev\":\"ready\",\"chip\":\"0x92\",\"key\":\"stock\"}",sim_now); wq.sim_ack=1; }while(0)
+      PV_NFC(); page=PG_SYS; sec_open=SEC_NFC; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(600); dump(out,"141_system_nfc_tags");
+      PV_NFC(); st_csl(ln,sizeof ln,"9c1f02ab",188,93,36,12,"Example Coffee"); nfc_line(ln,sim_now); sim_run(900); dump(out,"142_bean_card_applied");
+      PV_NFC(); nfcc.mode=NFM_ASK; st_csl(ln,sizeof ln,"33334444",180,92,38,8,"Ethiopia Guji Natural"); nfc_line(ln,sim_now); sim_run(900); dump(out,"143_bean_card_ask_first"); nfcc.mode=NFM_TAP;
+      PV_NFC(); st_csl(ln,sizeof ln,"0badc0de",150,85,40,-1,"Low Temp Roast"); nfc_line(ln,sim_now); sim_run(900); dump(out,"144_bean_card_out_of_range");
+      PV_NFC(); page=PG_SYS; sim_run(300); tag_view_stored(sim_now); sim_run(600); dump(out,"145_bean_card_none");
+      PV_NFC(); st_csl(ln,sizeof ln,"9c1f02ab",188,93,36,12,"Example Coffee"); nfc_line(ln,sim_now); sim_run(900); sys_close(sim_now); sim_run(400);
+      page=PG_DIAG; scroll[PG_DIAG]=clampf((float)(DG_NFC-LIST_VY0-10),0,scroll_max(PG_DIAG)); static_dirty=1; sim_run(600); dump(out,"146_diag_nfc");
+      unlink(pre_path); memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap);
+#undef PV_NFC
+    }
     return 0;
 }
 #endif

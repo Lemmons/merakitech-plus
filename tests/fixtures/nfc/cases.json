@@ -1,0 +1,766 @@
+{
+ "bad_base64": {
+  "expect": {
+   "err": "b64",
+   "ev": "tag",
+   "kind": "classic",
+   "uid": "00000000"
+  },
+  "key": null,
+  "payload_len": 32
+ },
+ "bad_codes": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "",
+    "el": "",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "",
+    "pw": 180,
+    "rl": ""
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "2a39266e",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "bgn_hostile": {
+  "expect": {
+   "cs": {
+    "bgn": "",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "086e0ab3",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "bgn_two_part": {
+  "expect": {
+   "cs": {
+    "bgn": "9.4",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "24882c3a",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 256
+ },
+ "blank": {
+  "expect": {
+   "err": "decode",
+   "ev": "tag",
+   "kind": "classic",
+   "uid": "00000000"
+  },
+  "key": null,
+  "payload_len": 0
+ },
+ "boundary_high": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 101,
+    "bw": 99,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 100,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 309,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "3c9785ed",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "boundary_low": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 90,
+    "bw": 10,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 0,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 10,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "159668ad",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "control_text": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa notes",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "91ce7178",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 300
+ },
+ "empty_text": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "",
+    "n2": "",
+    "o1": "",
+    "o2": "",
+    "o3": "",
+    "pr": "",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "64fa2e8f",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 236
+ },
+ "exact_240": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "4aa3aa9e",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 344
+ },
+ "example": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "11643fea",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "exponent": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "630ac443",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "fractional": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 188,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "76029859",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "invalid_utf8": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "c5fc22c4",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 256
+ },
+ "leading_whitespace": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "c3e1dd87",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "long_text": {
+  "expect": {
+   "cs": {
+    "bgn": "",
+    "bt": 93,
+    "bw": 36,
+    "ct": "",
+    "el": "",
+    "f1": "",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "n2": "",
+    "o1": "",
+    "o2": "",
+    "o3": "",
+    "pr": "",
+    "pw": 180,
+    "rl": ""
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "0350e853",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 300
+ },
+ "max_239": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "990c904b",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 320
+ },
+ "missing_field": {
+  "expect": {
+   "err": "fields",
+   "ev": "tag",
+   "kind": "classic",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 256
+ },
+ "negative": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "1113bd00",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "nested_value": {
+  "expect": {
+   "err": "decode",
+   "ev": "tag",
+   "kind": "classic",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 256
+ },
+ "non_string_text": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "",
+    "f1": "",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "",
+    "n2": "Example Roaster",
+    "o1": "",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "38782d46",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 236
+ },
+ "number_as_string": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "b737e30e",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "out_of_range": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 85,
+    "bw": 100,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 101,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 310,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "28482c1e",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "short_cipher": {
+  "expect": {
+   "err": "b64",
+   "ev": "tag",
+   "kind": "classic",
+   "uid": "00000000"
+  },
+  "key": null,
+  "payload_len": 12
+ },
+ "shuffled": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "592b05b8",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "text_escape": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "a\"b\\c",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "f17b2b03",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 256
+ },
+ "trailing_garbage": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "63c279d6",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "truncated_250": {
+  "expect": {
+   "err": "decode",
+   "ev": "tag",
+   "kind": "classic",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 344
+ },
+ "unicode_escapes": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Café 😀",
+    "n2": "Example Roaster",
+    "o1": "Ethiopia ÆØÅ",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "e854e4e5",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "uppercase_names": {
+  "expect": {
+   "cs": {
+    "bgn": "1.1.1",
+    "bt": 93,
+    "bw": 36,
+    "ct": "1",
+    "el": "1200",
+    "f1": "Cocoa",
+    "f2": "",
+    "f3": "",
+    "gs": 12,
+    "n1": "Example Coffee",
+    "n2": "Example Roaster",
+    "o1": "Colombia",
+    "o2": "",
+    "o3": "",
+    "pr": "3",
+    "pw": 180,
+    "rl": "3"
+   },
+   "ev": "tag",
+   "kind": "cs",
+   "pid": "b67e7693",
+   "uid": "00000000"
+  },
+  "key": "test",
+  "payload_len": 280
+ },
+ "wrong_key": {
+  "expect": {
+   "err": "decode",
+   "ev": "tag",
+   "kind": "classic",
+   "uid": "00000000"
+  },
+  "key": "wrong",
+  "payload_len": 280
+ }
+}

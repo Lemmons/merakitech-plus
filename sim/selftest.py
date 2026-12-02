@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """selftest.py — mcu_sim selftests (DELIVERABLE 5): the protocol is proven WITHOUT
-a merakiplus SIM build and without the runner.
+a merakiplus SIM build and without the runner (except T17).
 
 Covers: CRC vectors, frame parsing (cmd9 byte-LEN, cmd8 fixed, cmd3 query),
 chunked reads ≤32 B + resync, write policy (band/trigger/range), ACK echo +
@@ -11,6 +11,8 @@ fault injection (E1/E2/E3, garbage, offline), cmd8 echo, DEEP SLEEP/WAKE v6.14
 (word0=0 → silent deep sleep, button hold/alarm → reboot to factory defaults +
 re-push, T13), and REPLAY verify against v3/v2/session/steam-live
 (frame-for-frame with documented tolerances).
+T17 is the one exception to "without the runner": it holds run_e2e.py's row-wise framebuffer checks to
+their per-pixel definitions.
 
 Run: python3 sim/selftest.py   (exit 0 = all green)
 """
@@ -1048,12 +1050,95 @@ def t16_water_dosing():
           man and sim.regs[33] & 0x000A == 0)
 
 
+def _circle_check_ref(raw):
+    """The per-pixel definition of run_e2e.circle_check (its original implementation, kept as the oracle)."""
+    from run_e2e import W, H, CX, CY, R_PHYS, R_SAFE
+    viol, maxr, worst = 0, 0.0, None
+    for y in range(H):
+        dy = y - CY + 0.5
+        for x in range(W):
+            o = (y * W + x) * 4
+            b, g, r = raw[o], raw[o + 1], raw[o + 2]
+            if b == 0 and g == 0 and r == 0:
+                continue
+            dx = x - CX + 0.5
+            rad = (dx * dx + dy * dy) ** 0.5
+            if rad > maxr:
+                maxr = rad
+            if rad > R_PHYS:
+                viol += 1
+                if worst is None:
+                    worst = [x, y, round(rad, 2), [r, g, b]]
+    corners = [[raw[(y * W + x) * 4 + 2], raw[(y * W + x) * 4 + 1], raw[(y * W + x) * 4]]
+               for (x, y) in [(0, 0), (479, 0), (0, 479), (479, 479)]]
+    corner_ok = all(c == [0, 0, 0] for c in corners)
+    return (viol == 0 and corner_ok and maxr <= R_SAFE + 0.71,
+            {"violations": viol, "max_radius": round(maxr, 2), "corners_black": corner_ok, "worst": worst})
+
+
+def t17_runner_frames():
+    """The E2E runner's framebuffer helpers (row-wise / slice-wise) against their per-pixel definitions."""
+    print("T17 runner: circle check + BGRA→RGB against the per-pixel definitions")
+    import random
+    import png
+    from run_e2e import circle_check, W, H, FB_BYTES
+    rnd = random.Random(17)
+
+    def frame(pixels=(), disc=None, alpha=0):
+        fb = bytearray(bytes([0, 0, 0, alpha]) * (W * H))
+        if disc:                                        # a lit disc of this radius (the UI's round screen)
+            for y in range(H):
+                for x in range(W):
+                    if (x - 239.5) ** 2 + (y - 239.5) ** 2 <= disc * disc:
+                        fb[(y * W + x) * 4:(y * W + x) * 4 + 3] = b"\x30\x60\x90"
+        for (x, y, bgr) in pixels:
+            fb[(y * W + x) * 4:(y * W + x) * 4 + 3] = bytes(bgr)
+        return bytes(fb)
+
+    def rand_px(n):
+        return [(rnd.randrange(W), rnd.randrange(H), [rnd.choice([0, 0, 255, 7]) for _ in range(3)])
+                for _ in range(n)]
+
+    frames = {
+        "black": frame(),
+        "black, opaque alpha": frame(alpha=255),
+        "disc r=234 (safe)": frame(disc=234.0, alpha=255),
+        "disc r=234.7 (edge of safe)": frame(disc=234.7),
+        "disc r=235.5 (beyond safe, inside the panel)": frame(disc=235.5),
+        "disc r=240 (panel edge)": frame(disc=240.0),
+        "disc r=240.6 (outside)": frame(disc=240.6, alpha=255),
+        "lit corner": frame([(479, 479, [0, 0, 1])], disc=200.0),
+        "one pixel far left": frame([(0, 240, [0, 9, 0])], disc=100.0),
+        "one pixel far right": frame([(479, 100, [9, 0, 0])], disc=100.0),
+        "top row": frame([(x, 0, [1, 1, 1]) for x in range(200, 280)]),
+        "single channel each": frame([(10, 10, [5, 0, 0]), (470, 11, [0, 5, 0]), (12, 470, [0, 0, 5])]),
+    }
+    for i in range(6):
+        frames[f"random pixels #{i}"] = frame(rand_px(40), disc=rnd.choice([None, 150.0, 234.0]),
+                                              alpha=rnd.choice([0, 255]))
+    bad = [name for name, fb in frames.items() if circle_check(fb) != _circle_check_ref(fb)]
+    check(f"circle_check == per-pixel definition on {len(frames)} frames (verdict, count, radius, worst pixel)",
+          not bad, f"differs on {bad}")
+    verdicts = {name: circle_check(fb)[0] for name, fb in frames.items()}
+    check("circle_check passes the safe discs and fails beyond-safe / outside / corner frames",
+          verdicts["disc r=234 (safe)"] and verdicts["disc r=234.7 (edge of safe)"] and verdicts["black"]
+          and not verdicts["disc r=235.5 (beyond safe, inside the panel)"] and not verdicts["disc r=240.6 (outside)"]
+          and not verdicts["lit corner"] and not verdicts["one pixel far left"], str(verdicts))
+    check("circle_check rejects a short buffer", circle_check(bytes(FB_BYTES - 4))[0] is False)
+    fb = bytes(rnd.randrange(256) for _ in range(FB_BYTES))
+    ref = bytearray(W * H * 3)
+    for i in range(W * H):
+        ref[i * 3], ref[i * 3 + 1], ref[i * 3 + 2] = fb[i * 4 + 2], fb[i * 4 + 1], fb[i * 4]
+    check("png.bgra_to_rgb == per-pixel conversion (random frame, trailing bytes ignored)",
+          png.bgra_to_rgb(fb) == bytes(ref) and png.bgra_to_rgb(fb + b"\x01\x02\x03") == bytes(ref))
+
+
 def main():
     t0 = time.monotonic()
     for fn in (t1_crc, t2_chunking, t3_write_policy, t4_packing, t5_boot,
                t6_autostop, t7_keepalive, t8_faults, t9_ack, t10_link, t11_replay,
                t12_manual_stop, t13_power, t14_heat_stage, t15_concurrent_brew_steam,
-               t16_water_dosing):
+               t16_water_dosing, t17_runner_frames):
         fn()
     dt = time.monotonic() - t0
     print(f"\nSELFTEST: {N_PASS} PASS / {N_FAIL} FAIL ({dt:.1f}s)")

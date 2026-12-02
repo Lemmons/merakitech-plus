@@ -88,8 +88,8 @@ python3 sim/selftest.py
 # 2. One scenario (~12–67 s):
 python3 sim/run_e2e.py --scenario brew
 
-# 3. All scenarios:
-python3 sim/run_e2e.py --all
+# 3. All scenarios (they run in real time: ~41 min one after the other, ~5 min with --parallel 8):
+python3 sim/run_e2e.py --all --parallel 8
 
 # 4. Against a specific UI binary (build/merakiplus_sim is auto-detected):
 python3 sim/run_e2e.py --all --ui-bin build/merakiplus_sim

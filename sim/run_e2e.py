@@ -29,6 +29,7 @@ import socket
 import subprocess
 import sys
 import time
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -113,28 +114,44 @@ CX = CY = 240.0
 R_PHYS, R_SAFE = 240.0, 234.0
 
 
+def _radius(x, y):
+    dx, dy = x - CX + 0.5, y - CY + 0.5
+    return (dx * dx + dy * dy) ** 0.5
+
+
+_PHYS_SPAN = []     # per row (a, b): x < a and x >= b lie outside the physical radius (filled on first use)
+
+
 def circle_check(raw):
+    """No lit pixel outside the round panel. Works on whole rows with bytes methods (a per-pixel Python
+    loop took ~20 ms per frame); sim/selftest.py t17 holds it to the per-pixel definition."""
     if len(raw) < FB_BYTES:
         return False, {"error": f"too short: {len(raw)}"}
+    if not _PHYS_SPAN:
+        for y in range(H):
+            inside = [x for x in range(W) if not _radius(x, y) > R_PHYS]
+            _PHYS_SPAN.append((inside[0], inside[-1] + 1) if inside else (W, W))
+    # one byte per pixel: B|G|R, alpha ignored (0 = black)
+    lit = (int.from_bytes(raw[0:FB_BYTES:4], "little") | int.from_bytes(raw[1:FB_BYTES:4], "little")
+           | int.from_bytes(raw[2:FB_BYTES:4], "little")).to_bytes(W * H, "little")
     viol = 0
     maxr = 0.0
     worst = None
     for y in range(H):
-        dy = y - CY + 0.5
-        base = y * W * 4
-        for x in range(W):
-            o = base + x * 4
-            b, g, r = raw[o], raw[o + 1], raw[o + 2]
-            if b == 0 and g == 0 and r == 0:
-                continue
-            dx = x - CX + 0.5
-            rad = (dx * dx + dy * dy) ** 0.5
-            if rad > maxr:
-                maxr = rad
-            if rad > R_PHYS:
-                viol += 1
-                if worst is None:
-                    worst = [x, y, round(rad, 2), [r, g, b]]
+        row = lit[y * W:(y + 1) * W]
+        x1 = len(row.rstrip(b"\0")) - 1             # rightmost lit pixel
+        if x1 < 0:
+            continue
+        x0 = W - len(row.lstrip(b"\0"))             # leftmost lit pixel
+        # in one row the radius grows with |dx|, so the row's largest radius is at one of its two ends
+        maxr = max(maxr, _radius(x0, y), _radius(x1, y))
+        a, b = _PHYS_SPAN[y]
+        if x0 < a or x1 >= b:
+            viol += (a - row.count(0, 0, a)) + (W - b - row.count(0, b, W))
+            if worst is None:
+                x = x0 if x0 < a else W - len(row[b:].lstrip(b"\0"))
+                o = (y * W + x) * 4
+                worst = [x, y, round(_radius(x, y), 2), [raw[o + 2], raw[o + 1], raw[o]]]
     corners = []
     for (x, y) in [(0, 0), (479, 0), (0, 479), (479, 479)]:
         o = (y * W + x) * 4
@@ -212,6 +229,7 @@ class ScenarioRun:
         self.ui_bin = ui_bin
         self.keep_sandbox = keep_sandbox
         self.samples = []          # (t, state)
+        self.state_off = 0         # bytes of state.jsonl already parsed (read_states)
         self.cfg_samples = []      # (t, cfg dict)
         self.flag_samples = []     # (t, bool)
         self.snapshots = []        # {t, label, bin, png, raw}
@@ -494,22 +512,31 @@ class ScenarioRun:
 
     # ------------------------------------------------------------ (e) sampling
     def read_states(self):
+        """Parse the state lines appended since the last call. The file is append-only (the UI opens it
+        with "a"), so only the new tail is read: re-parsing the whole file on every 20 ms tick cost
+        O(n²) JSON parses per scenario — most of a core, which is what limited --parallel."""
         try:
-            with open(self.state_path) as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        st = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    t = st.get("t_ms", 0) / 1000.0
-                    if not self.samples or t > self.samples[-1][0] or \
-                            st.get("client") != self.samples[-1][1].get("client"):
-                        self.samples.append((t, st))
+            with open(self.state_path, "rb") as f:
+                if f.seek(0, os.SEEK_END) < self.state_off:
+                    self.state_off = 0                  # truncated/rewritten: start over
+                f.seek(self.state_off)
+                data = f.read()
         except OSError:
-            pass
+            return
+        end = data.rfind(b"\n") + 1                     # a half-written last line waits for the next call
+        self.state_off += end
+        for line in data[:end].splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                st = json.loads(line)
+            except ValueError:                          # JSONDecodeError / UnicodeDecodeError
+                continue
+            t = st.get("t_ms", 0) / 1000.0
+            if not self.samples or t > self.samples[-1][0] or \
+                    st.get("client") != self.samples[-1][1].get("client"):
+                self.samples.append((t, st))
 
     def take_snapshot(self, label, force=False):
         try:
@@ -1261,6 +1288,51 @@ def write_summary(reports, run_dir):
          "scenarios": reports}, indent=2, ensure_ascii=False))
 
 
+def run_one(scen, run_dir, ui_bin=None, keep_sandbox=False, ui_lang=None, profile=None):
+    """Run one scenario and return its report. Module-level (and its arguments picklable) so that
+    --parallel can run it in worker processes; each result is printed in one write."""
+    name = scen["name"]
+    print(f"\n[e2e] === {name} ({scen.get('duration_s', '?')}s) ===", flush=True)
+    if scen.get("ui_only") and not ui_bin:
+        # v6.16 (additive): a merakiplus-only scenario (clock/schedule state, pre-armed alarm) has no
+        # oracle in the reference client — reported as skipped, not as a fake pass of its checks.
+        print(f"[e2e] {name}: SKIP (merakiplus-only scenario; reference client)", flush=True)
+        return {"name": name, "pass": True, "client": "reference", "skipped": True,
+                "description": scen.get("description", ""),
+                "checks": [{"name": "skipped: merakiplus-only scenario (no reference-client oracle)", "ok": True, "detail": ""}],
+                "final_state": {}, "snapshots": [], "samples": 0, "contact_sheet": None,
+                "sim_stats": None, "gesture_results": {}, "duration_s": 0, "ui_bin": None,
+                "sandbox": "", "sim_assertions_log": "", "state_jsonl": ""}
+    sr = ScenarioRun(scen, run_dir, ui_bin=ui_bin, keep_sandbox=keep_sandbox,
+                     ui_lang=ui_lang, ui_profile=profile)
+    try:
+        sr.make_sandbox()
+        sr.start_sim()
+        sr.start_ui()
+        sr.sample_loop()
+        rep = sr.finish()
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        rep = {"name": name, "pass": False, "client": sr.client_kind,
+               "description": scen.get("description", ""),
+               "checks": [{"name": "runner error", "ok": False, "detail": str(e)}],
+               "final_state": {}, "snapshots": [], "samples": 0,
+               "contact_sheet": None, "sim_stats": None, "gesture_results": {},
+               "duration_s": scen.get("duration_s"), "ui_bin": str(ui_bin) if ui_bin else None,
+               "sandbox": str(sr.sandbox), "sim_assertions_log": str(sr.assert_path),
+               "state_jsonl": str(sr.state_path)}
+        for proc in (sr.ui_proc, sr.sim_proc):
+            if proc and proc.poll() is None:
+                proc.terminate()
+        shutil.rmtree(sr.sock_dir, ignore_errors=True)
+    nok = sum(1 for c in rep["checks"] if c["ok"])
+    out = [f"[e2e] {name}: {'PASS' if rep['pass'] else 'FAIL'} ({nok}/{len(rep['checks'])} checks)"]
+    out += [f"      ✗ {c['name']}: {c['detail'][:160]}" for c in rep["checks"] if not c["ok"]]
+    print("\n".join(out), flush=True)
+    return rep
+
+
 def main():
     ap = argparse.ArgumentParser(description="E2E runner for the merakiplus SIM environment")
     ap.add_argument("--scenario", help="run one scenario (name)")
@@ -1284,7 +1356,8 @@ def main():
                     help="QUICK dev iteration: small core subset, one language (en), no REF/steam30/replay. "
                          "The full suite runs only in CI/CD or at a final milestone.")
     ap.add_argument("--parallel", type=int, default=1, metavar="N",
-                    help="run up to N scenarios concurrently (independent sandboxes/ptys)")
+                    help="run up to N scenarios concurrently (independent sandboxes/ptys; one worker process "
+                         "each, longest scenarios first)")
     args = ap.parse_args()
 
     scens = load_scenarios(args.scen_dir)
@@ -1335,59 +1408,20 @@ def main():
     run_dir = Path(args.reports_dir) / (args.run_name or
                                         "run-" + time.strftime("%Y%m%d-%H%M%S"))
     run_dir.mkdir(parents=True, exist_ok=True)
-    reports = []
-
-    def run_one(name):
-        scen = scens[name]
-        print(f"\n[e2e] === {name} ({scen.get('duration_s', '?')}s) ===", flush=True)
-        if scen.get("ui_only") and not ui_bin:
-            # v6.16 (additive): a merakiplus-only scenario (clock/schedule state, pre-armed alarm) has no
-            # oracle in the reference client — reported as skipped, not as a fake pass of its checks.
-            print(f"[e2e] {name}: SKIP (merakiplus-only scenario; reference client)", flush=True)
-            return {"name": name, "pass": True, "client": "reference", "skipped": True,
-                    "description": scen.get("description", ""),
-                    "checks": [{"name": "skipped: merakiplus-only scenario (no reference-client oracle)", "ok": True, "detail": ""}],
-                    "final_state": {}, "snapshots": [], "samples": 0, "contact_sheet": None,
-                    "sim_stats": None, "gesture_results": {}, "duration_s": 0, "ui_bin": None,
-                    "sandbox": "", "sim_assertions_log": "", "state_jsonl": ""}
-        sr = ScenarioRun(scen, run_dir, ui_bin=ui_bin,
-                         keep_sandbox=args.keep_sandbox,
-                         ui_lang=args.ui_lang, ui_profile=profile)
-        try:
-            sr.make_sandbox()
-            sr.start_sim()
-            sr.start_ui()
-            sr.sample_loop()
-            rep = sr.finish()
-        except Exception as e:
-            import traceback
-            traceback.print_exc()
-            rep = {"name": name, "pass": False, "client": sr.client_kind,
-                   "description": scen.get("description", ""),
-                   "checks": [{"name": "runner error", "ok": False, "detail": str(e)}],
-                   "final_state": {}, "snapshots": [], "samples": 0,
-                   "contact_sheet": None, "sim_stats": None, "gesture_results": {},
-                   "duration_s": scen.get("duration_s"), "ui_bin": str(ui_bin) if ui_bin else None,
-                   "sandbox": str(sr.sandbox), "sim_assertions_log": str(sr.assert_path),
-                   "state_jsonl": str(sr.state_path)}
-            for proc in (sr.ui_proc, sr.sim_proc):
-                if proc and proc.poll() is None:
-                    proc.terminate()
-            shutil.rmtree(sr.sock_dir, ignore_errors=True)
-        nok = sum(1 for c in rep["checks"] if c["ok"])
-        print(f"[e2e] {name}: {'PASS' if rep['pass'] else 'FAIL'} "
-              f"({nok}/{len(rep['checks'])} checks)", flush=True)
-        for c in rep["checks"]:
-            if not c["ok"]:
-                print(f"      ✗ {c['name']}: {c['detail'][:160]}")
-        return rep
-
-    if args.parallel > 1:
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(max_workers=args.parallel) as ex:
-            reports = list(ex.map(run_one, names))
+    run = partial(run_one, run_dir=run_dir, ui_bin=ui_bin, keep_sandbox=args.keep_sandbox,
+                  ui_lang=args.ui_lang, profile=profile)
+    if args.parallel > 1 and len(names) > 1:
+        # One worker PROCESS per slot: a scenario's report work (frame checks, PNGs) is CPU-bound Python
+        # and, in threads, held the GIL against the other scenarios' 20 ms event loops. Longest first, so
+        # the run does not end with one long scenario on its own; the report keeps the scenario order.
+        from concurrent.futures import ProcessPoolExecutor
+        sys.stdout.flush()                  # a forked worker must not inherit (and repeat) buffered output
+        order = sorted(names, key=lambda n: -float(scens[n].get("duration_s", 20)))
+        with ProcessPoolExecutor(max_workers=min(args.parallel, len(names))) as ex:
+            futs = {n: ex.submit(run, scens[n]) for n in order}
+            reports = [futs[n].result() for n in names]
     else:
-        reports = [run_one(n) for n in names]
+        reports = [run(scens[n]) for n in names]
     write_summary(reports, run_dir)
     npass = sum(1 for r in reports if r["pass"])
     print(f"\n[e2e] TOTAL: {npass}/{len(reports)} PASS · report: {run_dir}/report.md")

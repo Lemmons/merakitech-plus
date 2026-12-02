@@ -5287,7 +5287,7 @@ __attribute__((unused)) static const char*const NST_KEY[]={"none","nohelper","st
 #define NFC_DEDUP_MS 2000
 #define NFC_CARD_MS 8000
 static struct {
-    int pid, fd, st, poll, restarts, stopping, n_since_start, shown;
+    int pid, fd, st, poll, restarts, stopping, shown;
     ms_t t_start, t_retry, t_pid;
     char rb[2048]; int rn;
     char chip[8], key[8], keyst[12], why[8], last[12], last_pid[12];
@@ -5325,7 +5325,7 @@ static int nfc_spawn(ms_t now){
         execv(h,argv); _exit(127);
     }
     close(sp[1]); fcntl(sp[0],F_SETFD,FD_CLOEXEC); fcntl(sp[0],F_SETFL,O_NONBLOCK);
-    nfc.fd=sp[0]; nfc.pid=(int)c; nfc.st=NST_START; nfc.poll=-1; nfc.rn=0; nfc.t_start=now; nfc.stopping=0; nfc.n_since_start=0;
+    nfc.fd=sp[0]; nfc.pid=(int)c; nfc.st=NST_START; nfc.poll=-1; nfc.rn=0; nfc.t_start=now; nfc.stopping=0;
     return 1;
 }
 static void nfc_stop(void){ nfc_send("quit\n"); if(nfc.fd>=0){ close(nfc.fd); nfc.fd=-1; } nfc.stopping=1; nfc.poll=-1; }
@@ -5426,10 +5426,10 @@ static void nfc_tag(const JKV*kv,int n,ms_t now){
     c.gs=nfc_num(ck,cn,"gs"); c.pw=nfc_num(ck,cn,"pw"); c.bt=nfc_num(ck,cn,"bt"); c.bw=nfc_num(ck,cn,"bw");
     for(int k=0;k<NCT;k++){ char t[300]; js_str(ck,cn,CT_KEY[k],t,sizeof t); card_text(c.t[k],t); }
     nfc.n_cs++; snprintf(nfc.last,sizeof nfc.last,"cs"); if(!strcmp(nfc.keyst,"found")) snprintf(nfc.keyst,sizeof nfc.keyst,"confirmed");
-    int first=nfc.n_since_start++==0;
+    int rest=nfc_num(kv,n,"rest")==1;                             /* the helper found it at its first poll: resting at start, not a tap */
     if(!strcmp(pid,nfc.last_pid)&&now-nfc.t_pid<NFC_DEDUP_MS){ nfc.t_pid=now; return; }   /* field-edge flapping: the same payload again */
     snprintf(nfc.last_pid,sizeof nfc.last_pid,"%s",pid); nfc.t_pid=now;
-    if(first&&tagl.on&&!strcmp(pid,tagl.src)) return;            /* a tag resting at start that IS the stored recipe: nothing to do */
+    if(rest&&tagl.on&&!strcmp(pid,tagl.src)) return;             /* a tag resting at start that IS the stored recipe: nothing to do (§5.7) */
     idle_kick(now);
     if(!tag_ok(&c,0)&&!tag_ok(&c,1)&&!tag_ok(&c,2)){ tag_view(CV_INFO,&c,now); return; }   /* the card says why (note + footer) */
     if(nfcc.mode==NFM_ASK){ tag_view(CV_ASK,&c,now); return; }
@@ -11135,9 +11135,23 @@ static void st_nfc(const char*dir){
     txq_len=0; long na=nfc.n_apply; nfc_line(ln,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire); int d1=!wire[0]&&nfc.n_apply==na;
     sim_run(NFC_CARD_MS); int ac=view==V_MAIN;
     st_check("NFC: the same payload again within 2 s (field edge) changes nothing (no frame, no second apply); the card closes by itself after 8 s",d1&&ac);
-    /* (5) a tag resting on the reader when the helper starts, that IS the stored recipe -> nothing */
-    nfc.n_since_start=0; nfc.last_pid[0]=0; txq_len=0; nfc_line(ln,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire);
-    st_check("NFC: at helper start a resting tag whose payload is the stored recipe (pid = [tag] src) does nothing (no card pop-up, no frame)",!wire[0]&&nfc.n_apply==na&&view==V_MAIN);
+    /* (5) a tag resting on the reader when the helper starts (the helper marks it "rest":1), that IS the stored recipe -> nothing */
+    char lr[1220]; snprintf(lr,sizeof lr,"{\"rest\":1,%s",ln+1);
+    nfc.last_pid[0]=0; txq_len=0; nfc_line(lr,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire);
+    st_check("NFC: at helper start a resting tag (\"rest\":1) whose payload is the stored recipe (pid = [tag] src) does nothing (no card pop-up, no frame)",!wire[0]&&nfc.n_apply==na&&view==V_MAIN);
+    /* (5b) hw bug (first tap after a UI restart swallowed): UI restart = the [tag] layer restored from the presets file + a fresh helper
+     * state; the tag was NOT on the reader at start, so its first tap is a real arrival -> card; a second tap after 2 s -> card again */
+    { settings_load(); memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; nfc.st=NST_READY; st_home(); wq.sim_ack=1; reg[4]=188; reg[11]=880; reg[23]=360;
+      int rl=tagl.on&&!strcmp(tagl.src,"9c1f02ab")&&sv(S_GRINDW)==188&&sv(S_BREWT)==880&&tagl.base[0]==g0;
+      txq_len=0; nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+      int c1=view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_APPLIED&&nfc.n_apply==1&&!wire[0];
+      sys_close(sim_now); tr.type=0; st_nfc_wait(NFC_DEDUP_MS+100);
+      nfc_line("{\"ev\":\"gone\"}",sim_now); txq_len=0; nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+      int c2=view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_APPLIED&&nfc.n_apply==2&&!wire[0];
+      sys_close(sim_now); tr.type=0; st_file_md5(cfg_path,m1);
+      st_check("NFC: after a UI restart (stored [tag] layer restored, fresh helper) the FIRST tap of that tag shows the bean card (no \"rest\" = a real arrival; the controller already has the values -> no frame); a second tap shows it again; config.json untouched",
+               rl&&c1&&c2&&!strcmp(m0,m1)&&cfg_writes==cw0); }
+    na=nfc.n_apply;
     /* (6) out of range: tag 85 °C -> 800 < 850 (BREW TEMP min) is SKIPPED (not clamped); dose + yield apply */
     st_nfc_wait(0); nfc.t_pid=-100000; txq_len=0; st_csl(ln,sizeof ln,"0badc0de",150,85,40,-1,"Low Temp"); nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
     { SysT t; sys_text(&t); char nx[80],f[24]; snprintf(f,sizeof f,"%s 85\xC2\xB0",TR(TX_TAG_F_TEMP)); snprintf(nx,sizeof nx,TR(TX_TAG_RANGE),f);

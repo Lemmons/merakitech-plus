@@ -391,6 +391,8 @@ def t_daemon_basic():
         check("tap -> exactly ONE tag event while the tag rests (1 s)", len(tags) == 1, str(tags))
         check("tap -> uid of the tag, same fields/pid as decode", tags and tags[0]["uid"] == "3B9C11F0" and tags[0]["cs"] == want["cs"]
               and tags[0]["pid"] == want["pid"], str(tags))
+        check("a tag already on the reader at the first poll is marked resting at start (\"rest\":1, nfc-plan §5.7)",
+              tags and tags[0].get("rest") == 1, str(tags))
         ss = sessions(root.loglines())
         auths = [l for s in ss for l in s if l.startswith("auth ")]
         reads = [int(l.split()[1]) for s in ss for l in s if l.startswith("read ")]
@@ -410,6 +412,7 @@ def t_daemon_basic():
         check("gone exactly once", len(d.evs("gone")) == 1)
         root.tag("example")
         check("re-tap -> a new tag event", d.wait(lambda e: len(d.evs("tag")) == 2))
+        check("re-tap -> a real arrival, not marked resting", "rest" not in d.evs("tag")[1], str(d.evs("tag")[1:]))
         d.pump(0.3)
         n = len(d.evs("tag"))
         d.send("poll off")
@@ -423,6 +426,25 @@ def t_daemon_basic():
         rc = d.close()
         check("quit -> exit 0", rc == 0)
         check("every event line is JSON and <= 1 KiB", all(len(l) <= 1024 and "_bad" not in d.ev(i) for i, l in enumerate(d.events)))
+    finally:
+        root.cleanup()
+
+
+def t_daemon_first_tap():
+    """hw bug: after a (re)start the FIRST tap of a tag must be an arrival — only a tag on the reader at the first poll rests"""
+    root = Root()
+    try:
+        d = Daemon(root)
+        d.wait(lambda e: e.get("ev") == "ready")
+        d.send("poll on")
+        d.pump(0.5)
+        check("first tap after start: empty polls, no event", not d.evs("tag"), str(d.evs()))
+        root.tag("example")
+        check("first tap after start -> one tag event", d.wait(lambda e: e.get("ev") == "tag"))
+        tg = d.evs("tag")
+        check("first tap after start -> NOT marked resting (the UI shows the card even for the stored recipe)",
+              len(tg) == 1 and "rest" not in tg[0] and tg[0].get("kind") == "cs", str(tg))
+        d.close()
     finally:
         root.cleanup()
 
@@ -600,7 +622,7 @@ def main():
         if not b.exists():
             print(f"test_nfc.py: {b.relative_to(ROOT)} missing — run ./build.sh host first")
             return 2
-    for t in (t_selftest, t_fixtures, t_keyprovider, t_daemon_basic, t_daemon_tags, t_guard, t_lifecycle, t_static, t_secrecy):
+    for t in (t_selftest, t_fixtures, t_keyprovider, t_daemon_basic, t_daemon_first_tap, t_daemon_tags, t_guard, t_lifecycle, t_static, t_secrecy):
         if VERBOSE:
             print(f"== {t.__name__}")
         t()

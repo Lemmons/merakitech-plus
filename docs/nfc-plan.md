@@ -179,7 +179,7 @@ Base64, AES, JSON validation. The UI process receives decoded, normalized fields
   | Event | Meaning |
   |---|---|
   | `{"ev":"ready","ver":"0x92","key":"stock"}` | Reader found (VersionReg value); key source `stock`, `file` or `none` (§6) |
-  | `{"ev":"tag","kind":"cs","uid":"3B9C11F0","pid":"9c1f02ab","cs":{…17 fields…}}` | A CoffeeSense tag was read and decoded. `pid` is a CRC-32 of the 320 raw bytes, used only to recognise the same payload again (§5.7) |
+  | `{"ev":"tag","kind":"cs","uid":"3B9C11F0","pid":"9c1f02ab","cs":{…17 fields…}}` | A CoffeeSense tag was read and decoded. `pid` is a CRC-32 of the 320 raw bytes, used only to recognise the same payload again (§5.7). `"rest":1` (after `pid`) marks a tag that was already on the reader at the helper's first poll — resting at start, not a tap (§5.7) |
   | `{"ev":"tag","kind":"classic","uid":"…","err":"auth"}` | A MIFARE Classic tag that could not be used. `err`: `auth`, `read`, `b64`, `nokey`, `decode` (wrong key or not a CoffeeSense payload), `fields` (fewer than 17 keys) |
   | `{"ev":"tag","kind":"other","uid":"04A1B2C3D4E580","sak":"00"}` | Not a MIFARE Classic tag (phase 1: toast only) |
   | `{"ev":"gone"}` | 2 consecutive empty polls after a tag |
@@ -384,7 +384,8 @@ values for as long as the tag lies there. Meraki+'s policy is **apply once per a
 | Field-edge flapping | `gone` needs 2 consecutive empty polls (≥ 0.5 s); the UI also ignores a second apply of the same `pid` within 2 s |
 | Polling pauses for an activity and resumes with the same tag still there | Same UID and same `pid` as before the pause → still the same arrival, nothing happens |
 | Tag put on the reader during an activity | It becomes an arrival when polling resumes, and is applied then |
-| Boot or helper start with a tag resting | Its `pid` equals the stored tag layer's `src` → nothing happens. A different tag → normal arrival |
+| Boot or helper start with a tag resting | The helper marks the read `"rest":1` (the tag was there at its first poll). Its `pid` equals the stored tag layer's `src` → nothing happens. A different tag → normal arrival |
+| First tap after a boot or helper start (the reader was empty at the first poll) | A normal arrival, also when it is the stored recipe: applied (no frame if the controller already has the values) and the card is shown |
 | Tap hits the busy guard | Dropped with a toast; lift and tap again |
 | SWITCH TO ORIGINAL with a tag resting | Stock applies it its own way (C3) |
 
@@ -730,7 +731,7 @@ grep -c presetStore /customer/config.json
 | §6 key provider | same | §6.2 exactly (symbol lookup, structure check, memory only, non-dumpable); fallbacks slot-B vendor backup and a user-supplied `nfc.key` (mode 0600, removed by `revert`). The build table (§6.3 row 2) is not implemented (no stripped build known) |
 | §5.5 apply as a tag recipe layer | `src/merakiplus.c` (`tagl`, `tag_*`) | `[tag]` block + `nfc=` line in `/new_customer/merakiplus/presets`; stock arithmetic; single-word frames only where the controller differs, with rollback; never `config.json`, never a start word |
 | §5.6 bean card (text) | `X_TAG` view | Text folded to the stroke font; labels for `pr`/`rl`/`ct` (process code 6 is not named, R7) |
-| §5.7 once per arrival | helper + UI | Helper: one read per arrival, presence polls while it rests, `gone` after 2 empty polls. UI: same payload within 2 s ignored; a resting tag at helper start that is the stored recipe does nothing |
+| §5.7 once per arrival | helper + UI | Helper: one read per arrival, presence polls while it rests, `gone` after 2 empty polls. UI: same payload within 2 s ignored; a tag the helper marks `"rest":1` (on the reader at its first poll) that is the stored recipe does nothing; the first real tap after a start is an arrival |
 | `NFC TAGS` setting, DIAGNOSTICS → NFC | SYSTEM › COFFEESENSE, DIAGNOSTICS | The section is shown only when a reader answers (or the mode is OFF, so it can be switched back on) |
 | §9 tests | `tests/test_nfc.py`, UI self-test, `sim/scenarios/coffeesense_*`, `tests/hygiene.py` §13, `tools/check_no_vendor_key.py` | Fixtures under the published test key only; a full-chain scenario runs the real helper (fake-reader build) end to end in the simulator |
 

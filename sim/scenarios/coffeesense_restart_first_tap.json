@@ -1,0 +1,102 @@
+{
+  "name": "coffeesense_restart_first_tap",
+  "description": "CoffeeSense NFC, hw bug regression (first tap after a UI (re)start swallowed): the UI starts with the [tag] layer restored from merakiplus's presets file (src = the example tag's pid) and the REAL helper (fake-reader TEST build). The reader is empty at start; the first tap of that same tag is a real arrival (no \"rest\") -> applied + bean card. Lifted and tapped again -> applied again. Only a tag resting at the helper's first poll is debounced (coffeesense_restart_resting). No config write.",
+  "duration_s": 22,
+  "ui_only": true,
+  "sandbox_files": {
+    "new_customer/merakiplus/presets": "# merakiplus presets\nv=1\nnfc=tap\n[tag]\nsrc=11643fea\nd=180\nbt=880\nbw=360\nc.gs=12\nc.pw=18.0\nc.bt=93\nc.bw=36\nc.n1=Example Coffee\nc.n2=Example Roaster\n"
+  },
+  "ui_env": {
+    "MERAKIPLUS_NFC_BIN": "{sim}/fixtures/nfc/nfc_sim.py",
+    "MERAKIPLUS_NFC_SIM_TAGS": "7:example.mct 12:- 15:example.mct"
+  },
+  "events": [
+    {
+      "t": 9,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "first-tap-after-restart"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "nfc.layer.src",
+      "t": 3,
+      "window": 2,
+      "equals": "11643fea"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.state",
+      "t": 5,
+      "window": 2,
+      "equals": "ready"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t0": 1,
+      "t1": 6.5,
+      "equals": 0,
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 9,
+      "window": 1.5,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 9,
+      "window": 1.5,
+      "equals": "applied"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.pid",
+      "t": 9,
+      "window": 1.5,
+      "equals": "11643fea"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 19,
+      "window": 2.5,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "nfc.cs",
+      "t": 19,
+      "window": 2.5,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer.src",
+      "t": 20,
+      "window": 1.5,
+      "equals": "11643fea"
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t": 21,
+      "window": 1,
+      "equals": 0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    }
+  ]
+}

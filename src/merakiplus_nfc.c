@@ -446,9 +446,10 @@ static void emit(const char*fmt,...){
 static void jstr(char*o,size_t cap,const char*s){       /* JSON string body: only " and \ need escaping (no controls remain) */
     size_t n=0; for(;*s&&n+3<cap;s++){ if(*s=='"'||*s=='\\') o[n++]='\\'; o[n++]=*s; } o[n]=0;
 }
-static void emit_cs(const char*uid,uint32_t pid,const CsNorm*c){
+/* rest=1: the tag was already on the reader at the helper's first poll (resting at start, nfc-plan §5.7), not a tap */
+static void emit_cs(const char*uid,uint32_t pid,const CsNorm*c,int rest){
     char b[1600]; size_t n=0;
-    n+=(size_t)snprintf(b+n,sizeof b-n,"{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"%s\",\"pid\":\"%08x\",\"cs\":{",uid,pid);
+    n+=(size_t)snprintf(b+n,sizeof b-n,"{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"%s\",\"pid\":\"%08x\",%s\"cs\":{",uid,pid,rest?"\"rest\":1,":"");
     int first=1;
     for(int k=0;k<4;k++) if(c->has[k]){ n+=(size_t)snprintf(b+n,sizeof b-n,"%s\"%s\":%ld",first?"":",",FNAME[k],c->num[k]); first=0; }
     for(int k=F_N1;k<NF;k++){ char e[150]; jstr(e,sizeof e,c->t[k]); n+=(size_t)snprintf(b+n,sizeof b-n,"%s\"%s\":\"%s\"",first?"":",",FNAME[k],e); first=0; }
@@ -677,7 +678,7 @@ static int gpio0_on(void){
 /* =====================================================================================================================
  * daemon */
 enum { ST_UNKNOWN=0, ST_READY, ST_ABSENT, ST_BUSY };
-static struct { int state; const char*why; int poll; int fails; int have; TagRes cur; int empty; int64_t next; } G;
+static struct { int state; const char*why; int poll; int fails; int have; TagRes cur; int empty; int64_t next; int polled; } G;   /* polled: a poll has completed */
 static volatile sig_atomic_t g_quit=0;
 static void on_sig(int s){ (void)s; g_quit=1; }
 static void set_state(int st,const char*why){
@@ -707,11 +708,12 @@ static void tick(int probe){
     set_state(ST_READY,"");
     if(probe) return;
     char u[24]; uid_hex(t.uid,t.uidn,u);
+    int rest=!G.polled; G.polled=1;                                              /* a tag found by the very first poll rested there at start */
     switch(rc){
     case S_NOTAG: if(++G.empty>=2&&G.have){ G.have=0; emit("{\"ev\":\"gone\"}"); } break;
     case S_RESTING: G.empty=0; break;
     case S_GONE_MID: G.empty=0; G.have=0; break;                                 /* pulled away mid-read: no event, a later tap is an arrival */
-    case S_TAG_CS: emit_cs(u,t.pid,&t.cs); D.last="ok"; G.have=1; G.cur=t; G.empty=0; break;
+    case S_TAG_CS: emit_cs(u,t.pid,&t.cs,rest); D.last="ok"; G.have=1; G.cur=t; G.empty=0; break;
     case S_TAG_ERR: D.last=tag_err_name(t.err); D.errs++; emit("{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"%s\",\"err\":\"%s\"}",u,D.last); G.have=1; G.cur=t; G.empty=0; break;
     case S_TAG_OTHER: D.last="other"; emit("{\"ev\":\"tag\",\"kind\":\"other\",\"uid\":\"%s\",\"sak\":\"%02X\"}",u,t.sak); G.have=1; G.cur=t; G.empty=0; break;
     default: break;
@@ -804,7 +806,7 @@ static int decode_main(const char*path){
     key_init();
     uint8_t raw[PAYLOAD_N]; if(!load_payload(path,raw)){ fprintf(stderr,"merakiplus_nfc: cannot read %s as a tag dump\n",path); return 2; }
     CsNorm c; int de=cs_decode(raw,&c); uint32_t pid=crc32_ieee(raw,PAYLOAD_N);
-    if(de==DE_OK) emit_cs("00000000",pid,&c);
+    if(de==DE_OK) emit_cs("00000000",pid,&c,0);
     else emit("{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"00000000\",\"err\":\"%s\"}",DE_NAME[de]);
     wipe(&K,sizeof K);
     return 0;

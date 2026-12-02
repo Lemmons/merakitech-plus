@@ -546,7 +546,8 @@ handling: [nfc-plan.md](nfc-plan.md) §5, §6 and §13.
   editor could not set is **skipped, not clamped** (*TEMP 85° · OUT OF RANGE, NOT SET*).
 * **Once per tap:** a tag left on the reader is not applied again, so your later edits stay. Lift it and tap again to
   re-apply. During a shot (or while an editor is open) the reader is not polled; a tap that arrives anyway gives
-  *BUSY · TAP THE TAG AGAIN*.
+  *BUSY · TAP THE TAG AGAIN*. After a restart, the stored recipe's tag still lying on the reader does nothing; the
+  first real tap after a restart shows the card as usual.
 * **Your stock settings are not changed:** the tag's values are Meraki+'s *tag recipe*, kept in its own file and
   restored after a restart. Saving DOSE, BREW TEMP or YIELD yourself replaces that one value as before.
 * **SYSTEM › COFFEESENSE** (shown when a reader answers): **NFC TAGS** = *APPLY ON TAP* (default, like stock) /

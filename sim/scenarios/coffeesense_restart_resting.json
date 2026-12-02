@@ -1,0 +1,82 @@
+{
+  "name": "coffeesense_restart_resting",
+  "description": "CoffeeSense NFC (nfc-plan §5.7): the UI starts with the [tag] layer restored from the presets file and that same tag ALREADY RESTING on the reader -> the helper marks its first read \"rest\":1 and the UI does nothing (no apply, no card). Lifted and tapped again -> a normal arrival: applied + bean card. Pairs with coffeesense_restart_first_tap. No config write.",
+  "duration_s": 20,
+  "ui_only": true,
+  "sandbox_files": {
+    "new_customer/merakiplus/presets": "# merakiplus presets\nv=1\nnfc=tap\n[tag]\nsrc=11643fea\nd=180\nbt=880\nbw=360\nc.gs=12\nc.pw=18.0\nc.bt=93\nc.bw=36\nc.n1=Example Coffee\nc.n2=Example Roaster\n"
+  },
+  "ui_env": {
+    "MERAKIPLUS_NFC_BIN": "{sim}/fixtures/nfc/nfc_sim.py",
+    "MERAKIPLUS_NFC_SIM_TAGS": "0:example.mct 9:- 12:example.mct"
+  },
+  "events": [],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "nfc.state",
+      "t": 5,
+      "window": 2,
+      "equals": "ready"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.cs",
+      "t": 8,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t0": 1,
+      "t1": 8.5,
+      "equals": 0,
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card",
+      "t0": 1,
+      "t1": 8.5,
+      "equals": null,
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer.src",
+      "t": 8,
+      "window": 0.8,
+      "equals": "11643fea"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 16,
+      "window": 2.5,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 16,
+      "window": 2.5,
+      "equals": "applied"
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t": 19,
+      "window": 1,
+      "equals": 0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    }
+  ]
+}

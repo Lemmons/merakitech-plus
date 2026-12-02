@@ -573,5 +573,8 @@ additive; the contract above, `mcu_sim.py` and the runner are unchanged. Backgro
   `cancel` / `save` (APPLY or CLEAR) / `close`, and `back` when it is BACK-only. `page` `section` accepts `nfc`.
 * **Scenarios** (all `ui_only`): `coffeesense_read_apply` (20 s, 38 checks), `coffeesense_bean_card` (26 s, 32),
   `coffeesense_busy` (44 s, 26), `coffeesense_bad_tag` (22 s, 35), `coffeesense_ask_first` (18 s, 28),
-  `coffeesense_full_chain` (24 s, 27; needs `build/merakiplus_nfc_fake`). Each checks the controller words / frames on
+  `coffeesense_full_chain` (24 s, 27; needs `build/merakiplus_nfc_fake`), `coffeesense_restart_first_tap` (22 s, 23) and
+  `coffeesense_restart_resting` (20 s, 21) — both start with a stored `[tag]` layer (`sandbox_files` presets) and the real
+  helper: an empty reader at start -> the first tap shows the card; the tag resting at start (`"rest":1`) -> nothing until
+  it is lifted and tapped again. Each checks the controller words / frames on
   the `mcu_sim` side, that no start word is sent and that `config.json` is unchanged (`config_writes` 0). Green EN + DA.

@@ -34,8 +34,14 @@ no key material in this repository.** Not yet verified on a machine. Details: [d
   BEAN CARD with CLEAR) — shown only when a reader answers — and DIAGNOSTICS › NFC · COFFEESENSE (reader, key source
   and state — never the key — last tag, counters, the active recipe). EN + DA.
 - **Tests:** `tests/test_nfc.py` (helper: AES/Base64/JSON vectors, 31 fixtures, key provider incl. negatives, the
-  daemon against a chip model, key-secrecy scan), UI self-test section (22 checks, incl. `config.json` unchanged), six
-  `coffeesense_*` simulator scenarios (one runs the real helper against the chip model end to end), previews 141–146.
+  daemon against a chip model, key-secrecy scan), UI self-test section (23 checks, incl. `config.json` unchanged), eight
+  `coffeesense_*` simulator scenarios (three run the real helper against the chip model end to end), previews 141–146.
+### Fixed
+- **First tap after a restart was ignored** (found in the hardware test): after the UI (re)started with a stored tag
+  recipe, the first tap of that same tag was read but showed no bean card; only the second tap worked. The UI treated
+  *any* first tag event after the start as "resting at start". Now the helper marks a tag that is already on the reader
+  at its first poll (`"rest":1`) and only that one is ignored (nfc-plan §5.7); every real tap shows the card. Regression
+  tests: UI self-test, `test_nfc.py`, scenarios `coffeesense_restart_first_tap` / `coffeesense_restart_resting`.
 ### Not in this change (later phases)
 - Bean-card backgrounds from the machine's image directory (1d), a tag sound, the HOME bean pill, presets, own NDEF
   cards. Switching to the original UI does not push the stock values first (its own next block write does).

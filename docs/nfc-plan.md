@@ -1,8 +1,8 @@
 # NFC — reverse findings and read-first plan
 
-Status: **phase 1 core implemented (unreleased, not yet verified on a machine)** — the `merakiplus_nfc` helper (1b) and
+Status: **phase 1 core implemented (v6.26; on a Gen 1 machine so far only the roast date round trip is confirmed, §14)** — the `merakiplus_nfc` helper (1b) and
 the apply / bean card / DIAGNOSTICS (1c); what exactly is in, what is deferred and the hardware test plan are in
-[§13](#13-implementation-status-unreleased). The rest of this document is the design it follows. The tag format is documented in
+[§13](#13-implementation-status-v626). The rest of this document is the design it follows. The tag format is documented in
 [stock-coffeesense-nfc.md](stock-coffeesense-nfc.md); the preset model, the settings overlay and the file format are in
 [presets-spec.md](presets-spec.md). Addresses are virtual addresses in `demo_v9` (1.1.1-69, symbols and debug info kept).
 Confidence: **H** = proven from code; **M** = strong inference; **L** = guess.
@@ -723,7 +723,7 @@ for f in /customer/imgs/nfc/*.png; do echo "$f $(dd if=$f bs=1 skip=16 count=10 
 grep -c presetStore /customer/config.json
 ```
 
-## 13. Implementation status (unreleased)
+## 13. Implementation status (v6.26)
 
 ### 13.1 What is implemented
 
@@ -767,10 +767,10 @@ on a slot B boot, then in run.sh mode (stock SIGSTOPped). Steps V1–V14 of §9.
 Open questions carried: **R1** (key lookup on other firmware builds — two builds verified, both carry the same key),
 **R2** (do roaster and third-party tags use the same key — inferred, not yet shown), R3–R11 and H1–H9 as in §12.
 
-## 14. The bean on the machine: background, grind range, roast date (unreleased)
+## 14. The bean on the machine: background, grind range, roast date (v6.26)
 
 Status: **implemented; on the reference machine (Gen 1) the owner confirmed writing a roast date to a tag, reading it back after CLEAR, and the
-UI (2026-12-02, HW8 without the phone dump). HW9–HW13 are still open.** User-facing description: [ui-guide.md §26](ui-guide.md#26-coffeesense-tags-unreleased).
+UI (2026-12-02, HW8 without the phone dump). HW9–HW13 are still open.** User-facing description: [ui-guide.md §26](ui-guide.md#26-coffeesense-tags-v626).
 
 ### 14.1 Why a tag can carry a roast date
 

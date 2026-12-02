@@ -546,11 +546,11 @@ The contract and ADDENDUM v6.4/v6.5/v6.6 (UI work stream) are unchanged. Full do
 * **`fault_water_tank`** (`ui_only`, 22 s, 35 checks): `fault` events `e3 = 32768` (3–7 s), `e3 = 1` (10–13 s), `e2 = 32768` (16–19 s) via the existing `mcu_sim.py` fault injection; asserts `err.id` / `err.code`, `shown.sub` contains `TANK` (true in EN and DA) and never `UNKNOWN` / `UKENDT` while the tank is missing, `toast.id = TX_G_ERROR` for a brew start with no frame sent, READY + `err = null` after each fault. Fails against the v6.23 SIM build (22/35).
 * No runner, `mcu_sim.py` or timing change; `--quick` is unchanged.
 
-## ADDENDUM unreleased — CoffeeSense NFC read (ctrl `nfc`, state.nfc, `coffeesense_*`)
+## ADDENDUM v6.26 — CoffeeSense NFC read (ctrl `nfc`, state.nfc, `coffeesense_*`)
 
 **Applies to:** the merakiplus SIM build, `sim/fixtures/nfc/nfc_sim.py` (new) and six new scenarios. Everything is
 additive; the contract above, `mcu_sim.py` and the runner are unchanged. Background: [docs/nfc-plan.md §9.2 and
-§13](../docs/nfc-plan.md#13-implementation-status-unreleased).
+§13](../docs/nfc-plan.md#13-implementation-status-v626).
 
 * **ctrl `nfc`** (event level): `{"cmd":"nfc","line":"<one merakiplus_nfc event line>"}` — the line goes through the
   device's own parser (`nfc_line`), exactly as if the helper had printed it. Reply: `ok`, `state`, `layer` (bool),

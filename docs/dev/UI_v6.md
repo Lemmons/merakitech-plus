@@ -2565,10 +2565,10 @@ Gen 2 machine where Meraki+ v6.23 runs: removing the water tank showed *ERROR ·
    at FINE / middle / COARSE, mirrored orientation confirmed against the dial, bean container lifted → MANGLER, back →
    KLAR; 0 CRC errors, `config.json` byte-identical.
 
-## CHANGES-unreleased — persistent shot result (issue #15)
+## CHANGES-v6.26 — persistent shot result (issue #15)
 
 **The result of every activity — shot, grind, hot water, steam — stays on HOME until it is dismissed** (display only; user-facing description in
-[ui-guide.md §24](../ui-guide.md#24-persistent-shot-result-unreleased-issue-15)). Design: proposal A of the issue #15
+[ui-guide.md §24](../ui-guide.md#24-persistent-shot-result-v626-issue-15)). Design: proposal A of the issue #15
 review (HOME's own skeleton, frozen; the four icons + targets unchanged).
 
 1. **State:** `sres` (the result: kind `SRK_SHOT` / `SRK_GRIND` / `SRK_WATER` / `SRK_STEAM`, end time + wall clock,
@@ -2613,10 +2613,10 @@ review (HOME's own skeleton, frozen; the four icons + targets unchanged).
    `shot_result_water`, `shot_result_steam_alone`; `shot_result_next_clears` and `shot_result_water_line` now expect
    the grind / water results. Previews 129–131 (grind, water, manual water).
 
-## CHANGES-unreleased — CoffeeSense NFC read (docs/nfc-plan.md phases 1b + 1c core)
+## CHANGES-v6.26 — CoffeeSense NFC read (docs/nfc-plan.md phases 1b + 1c core)
 
 **Tap an existing CoffeeSense tag: the recipe is set, the bean card appears** (user-facing description:
-[ui-guide.md §26](../ui-guide.md#26-coffeesense-tags-unreleased)). The reader, the key and the decode live in the
+[ui-guide.md §26](../ui-guide.md#26-coffeesense-tags-v626)). The reader, the key and the decode live in the
 separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees decoded, sanitized fields.
 
 1. **Helper lifecycle (`nfc_step`, every loop):** started from the release directory (`ota.dir/merakiplus_nfc`; SIM /
@@ -2660,7 +2660,7 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
    drops the field instead of becoming a tweak), bean-card backgrounds (1d), a tag sound, the HOME bean pill, the base
    push before SWITCH TO ORIGINAL (stock's own next block write sends its values).
 
-## CHANGES-unreleased — the bean: background, HOME pill, grind range, roast date (docs/nfc-plan.md §14)
+## CHANGES-v6.26 — the bean: background, HOME pill, grind range, roast date (docs/nfc-plan.md §14)
 
 1. **Background:** `bean_bg()` decodes `/customer/imgs/nfc/<bgn>.png` once per bean (own bounded inflate + PNG reader);
    mean luminance capped at 96, highlights at 176; `bean_bg_paint()` mixes it into `bgbase` in `static_build()` — HOME: the
@@ -3096,8 +3096,8 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | `TX_DV_YES` | diag-value | `YES` | `JA` |
 | `TX_DV_NO` | diag-value | `NO` | `NEJ` |
 | `TX_DV_MAINS` | - | `%u V · %u HZ` | `%u V · %u HZ` |
-| `TX_DV_VERSION` | - | `MERAKI+ V6.25` | `MERAKI+ V6.25` |
-| `TX_DV_VERSION_RO` | - | `MERAKI+ V6.25 RO` | `MERAKI+ V6.25 RO` |
+| `TX_DV_VERSION` | - | `MERAKI+ V6.26` | `MERAKI+ V6.26` |
+| `TX_DV_VERSION_RO` | - | `MERAKI+ V6.26 RO` | `MERAKI+ V6.26 RO` |
 
 **Other**
 

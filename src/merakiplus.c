@@ -2,6 +2,12 @@
  * 480x480 screen, v6.16: feature parity (settings + activity control), its own visual
  * design system, boot-slot integration, product name + two languages — and from v6.4 a SIM build.
  *
+ * v6.26 = v6.25 + (1) PERSISTENT RESULT of every activity (issue #15, docs/ui-guide.md §24; display only). (2) SYSTEM › UPDATES (OTA
+ *  phase 3, docs/ota-plan.md §8, ui-guide §25): opt-in check + install of signed releases through the helper merakiplus_upd; nothing is
+ *  downloaded before the user's choice. (3) COFFEESENSE TAGS (docs/nfc-plan.md, ui-guide §26): the helper merakiplus_nfc reads a tag, its
+ *  recipe becomes a layer in Meraki+'s own presets file (never config.json, never a start word), bean card. (4) THE BEAN ON HOME (nfc-plan
+ *  §14): background picture, pill, grind range on the ruler, roast date — on SAVE TO TAG the helper writes one record to block 1 of the
+ *  tag; the recipe on a tag is never written. Hardware status per feature: CHANGELOG [6.26].
  * v6.25 = v6.24 + (1) GRIND SIZE RULER (docs/ui-guide.md, GRIND page): the grinder's measured grind size (word 37, already polled,
  *  read-only) as a ruler between GRIND MODE and HOLD TO START, mirrored like the physical dial on the bean container (FINE right, COARSE
  *  left); scale 1..30, or 0..40 when the gear-40 point is calibrated (word 75 != 0xFFFF and word 75 - word 65 >= 100, the controller's
@@ -337,7 +343,7 @@ static int  sim_net_on=1;
 #define KBD_NAME "k62091"
 #define BL_SYSFS "/sys/class/pwm/pwmchip0/pwm2/duty_cycle"
 #define BL_EN_SYSFS "/sys/class/pwm/pwmchip0/pwm2/enable"   /* v6.14: stock uikit_os_back_light_off/on 0xC2278 = blpwm_set_enable(2,0/1) */
-#define MERAKIPLUS_VERSION "V6.25"
+#define MERAKIPLUS_VERSION "V6.26"
 
 /* ---- v6.10: pressure estimate (UI_v6.md §16) ----
  * Word 51 (SPI2 ADC channel 0xA, REGISTERMAP: pressure OR pump-drive candidate) -> bar with ONE linear anchor:
@@ -4707,7 +4713,7 @@ static uint32_t upd_summary(char*o,size_t n){
     if(upd_busy()){ if(upd.op==UO_INSTALL&&!strcmp(upd.phase,"download")) snprintf(o,n,TR(TX_UPD_S_LOADING),upd.pct); else snprintf(o,n,"%s",TR(TX_UPD_S_CHECKING)); return C_ACC; }
     if(upd_staged()){ ota_ver(ota.pend,v,sizeof v); snprintf(o,n,TR(TX_UPD_S_READY),v); return C_ACC; }
     if(upd_avail()){ snprintf(v,sizeof v,"V%s",upd.version); snprintf(o,n,TR(TX_UPD_S_AVAIL),v); return C_ACC; }
-    snprintf(o,n,"%s",MERAKIPLUS_VERSION); return C_TXT3;          /* "V6.25" */
+    snprintf(o,n,"%s",MERAKIPLUS_VERSION); return C_TXT3;          /* "V6.26" */
 }
 /* the result of the last check, for the UPDATES view's status line */
 static void upd_last_text(char*o,size_t n){
@@ -11002,7 +11008,7 @@ static void st_ota3(const char*dir){
                b1&&b2&&!upd_busy()&&view==V_SYS&&xsel==X_UPDI&&upd_avail()&&!strcmp(upd.notes[0],"FIRST LINE OF THE NOTES")&&!strcmp(toast.msg,m)&&st_upd_log_is(lp,"check  fd9=closed\n")); }
     st_check("the helper inherits no descriptor of the UI (UART, frame buffer, touch grab): a test descriptor 9 is closed in the child",st_upd_log_is(lp,"check  fd9=closed\n"));
     { SysT t; sys_text(&t); char ti[64]; snprintf(ti,sizeof ti,TR(TX_UPD_I_TITLE),"V6.99");
-      st_check("install view: 'V6.99 AVAILABLE', 'INSTALLED V6.25', 'downloads only after your choice', idle note; AT NEXT START + INSTALL NOW are hittable, BACK = the chevron",
+      st_check("install view: 'V6.99 AVAILABLE', 'INSTALLED V6.26', 'downloads only after your choice', idle note; AT NEXT START + INSTALL NOW are hittable, BACK = the chevron",
                !strcmp(t.title,ti)&&!strcmp(t.status,TR(TX_UPD_I_STATUS))&&!strcmp(t.note,TR(TX_UPD_I_NOTE))&&hit_test(CX-90,316,sim_now)==T_ALT&&hit_test(CX+90,316,sim_now)==T_SAVE&&hit_test(CX,57,sim_now)==T_BACK); }
     /* consent declined: back out -> nothing downloaded */
     activate(T_BACK,sim_now); st_settle(); upd_summary(us,sizeof us); { char w[32]; snprintf(w,sizeof w,TR(TX_UPD_S_AVAIL),"V6.99");

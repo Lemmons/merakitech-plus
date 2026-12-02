@@ -1,7 +1,7 @@
 # Meraki+ — a community UI for the round display of MerakiTech espresso machines
 
 [![CI](https://github.com/thomasgrastein/merakitech-plus/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgrastein/merakitech-plus/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/Meraki%2B-v6.25-c9955c)
+![version](https://img.shields.io/badge/Meraki%2B-v6.26-c9955c)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![status](https://img.shields.io/badge/status-unofficial%20%C2%B7%20experimental-red)
 
@@ -381,17 +381,17 @@ Without `--persist` the machine starts the original UI. With `--persist`: see th
   trusts GitHub and this repository; a clone you keep (and update only to release tags you choose) keeps its own
   pinned key and is not affected by later changes to the repository. How releases are made and what CI may do:
   [docs/release-process.md](docs/release-process.md).
-- **Updates on the display itself (unreleased, not yet verified on a machine):** *SYSTEM › UPDATES* — **off until
+- **Updates on the display itself (v6.26, not yet verified on a machine):** *SYSTEM › UPDATES* — **off until
   you tap**. CHECK NOW asks GitHub for the newest signed release (only the signed manifest and its short notes);
   the release itself is downloaded only after you choose AT NEXT START or INSTALL NOW, never during an activity.
   The updater (`merakiplus_upd`) verifies the Ed25519 signature and refuses older releases before it downloads
   anything, talks HTTPS only to GitHub with its own pinned root certificates ([keys/tls/](keys/tls/README.md)),
   sends no identifiers, opens no port and exits when done. A new version that fails rolls back by itself.
   Details: [docs/ota-plan.md](docs/ota-plan.md) (phase 3).
-- **CoffeeSense tags (unreleased, not yet verified on a machine):** the NFC helper (`merakiplus_nfc`) **reads**
+- **CoffeeSense tags (v6.26; on a machine so far only the roast date round trip is confirmed):** the NFC helper (`merakiplus_nfc`) **reads**
   MIFARE Classic tags, only while the stock UI is not using the reader. It never changes a tag's recipe. The one thing it
   can write is a roast date, when you tap SAVE, into a block the stock UI does not use and only if that block is empty or
-  already ours ([docs/nfc-plan.md §14](docs/nfc-plan.md#14-the-bean-on-the-machine-background-grind-range-roast-date-unreleased)). The
+  already ours ([docs/nfc-plan.md §14](docs/nfc-plan.md#14-the-bean-on-the-machine-background-grind-range-roast-date-v626)). The
   CoffeeSense payload key is **not in this repository**: the helper looks it up at run time in the stock program that
   is already on your machine and keeps it in memory only (reasoning, incl. EU Software Directive art. 5(3)/6/8 —
   not legal advice: [docs/nfc-plan.md §6.4](docs/nfc-plan.md#64-why-this-design-legal-and-hygiene-rationale)).
@@ -495,7 +495,7 @@ description (including the gesture, the watchdog race and the OTA table) is in
 | [docs/audio.md](docs/audio.md) | The stock UI's audio path (MI_AO, mm_player, the jingle and "pre-heat complete") and Meraki+'s per-boiler tones |
 | [docs/calibration.md](docs/calibration.md) | Pressure estimate, graph and weight conditioning |
 | [docs/presets-spec.md](docs/presets-spec.md) | *Planned:* presets (named recipe sets) and the settings overlay — model, own file, UI, the tag recipe layer, the optional NDEF card format; stock's preset system reversed |
-| [docs/nfc-plan.md](docs/nfc-plan.md) | NFC, read-first — the reader reversed (bus, chip, stock flow); **reading existing CoffeeSense tags is implemented (unreleased, not yet verified on a machine)**: the recipe is read-only, key looked up on the machine at runtime and never in this repository; the roast date record (§14); tests, hardware plan (§13) and later phases |
+| [docs/nfc-plan.md](docs/nfc-plan.md) | NFC, read-first — the reader reversed (bus, chip, stock flow); **reading existing CoffeeSense tags is implemented (v6.26; on a machine so far only the roast date round trip is confirmed)**: the recipe is read-only, key looked up on the machine at runtime and never in this repository; the roast date record (§14); tests, hardware plan (§13) and later phases |
 | [docs/concurrent-brew-steam.md](docs/concurrent-brew-steam.md) | *Feasibility:* brewing and steaming at the same time — MCU/stock/Meraki+ evidence, sim result, hardware runbook |
 | [docs/integrations.md](docs/integrations.md) | *Design, not implemented:* a read-only data feed — shot records, local journal, MQTT and Home Assistant discovery; reach ranking, security review, coexistence with Meraki Companion |
 | [docs/ota-plan.md](docs/ota-plan.md) | *Planned:* secure updates — storage/tooling/vendor-OTA inventory, signed manifests, boot launcher with automatic rollback, phases and tests |

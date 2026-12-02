@@ -3,6 +3,39 @@
 All notable changes to Meraki+. Details (with evidence, frames and test figures) are in
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
+## Unreleased — The bean: background, grind range, roast date
+**A tapped CoffeeSense bean now lives on HOME: its picture, its name, a way out, and a card that helps set the grinder for
+its age.** Writing a roast date to a tag and reading it back is confirmed on a Gen 1 machine (2026-12-02).
+Details: [docs/ui-guide.md](docs/ui-guide.md) §26 and
+[docs/nfc-plan.md](docs/nfc-plan.md) §14.
+### On the machine
+- Bean picture and name on HOME
+- Set the grind for your beans
+- Roast date, saved on the tag
+### Added
+- **HOME with a bean:** the picture the tag names, read at run time from the stock UI's own image directory (never shipped,
+  never written), behind the whole screen with a soft shadow; light text gets a dark edge. A pill with the bean's name: tap = the
+  card, ✕ = leave the bean (before: only CLEAR on the card). A missing or unreadable picture = the plain background.
+- **The grinder on the bean card:** the GRIND page's ruler with the tag's recommended size (*TAG 12*), the
+  bean's range as a window and the instruction (*2 FINER*,
+  *3 COARSER*, *IN RANGE*) live from word 37. After a tap the card stays open while the dial is outside the range. The range
+  depends on the age of the beans; it is a rule of thumb, not a calibration. The window is on the GRIND page too. Nothing
+  is sent to the controller.
+- **Roast date per tag:** three wheels (day, month, year), starting on today when there is no date. SAVE TO TAG keeps it
+  on the machine and writes it to the tag; ONLY NOW keeps it only while the bean is active. On the tag it is one 16-byte record in block 1 of sector 0, which neither the stock UI nor the
+  CoffeeSense writer uses.
+### Changed
+- **The helper can now write — exactly one block, only on SAVE TO TAG.** It was read-only before. The write goes only to block 1,
+  only to the tag with the same UID and recipe, only when blocks 1 and 2 are empty or block 1 is ours, and is read back.
+  The recipe (sectors 1–15), sector trailers and block 0 have no write path; the chip-model test aborts on any other write
+  command (docs/nfc-plan.md §14).
+- **The bean card** of a tag with a grind number has CLEAR | DONE; the elevation · process · type · roast line gave way to the
+  ruler there (the plain card still has it).
+### Tests
+- UI self-test +17 checks (range, live card, date wheels, SAVE / refused / timed-out tag write, pill, PNG decoder incl. 4000 mutated
+  files, background, EN/DA fit for every age), `tests/test_nfc.py` `t_roast`, scenario `coffeesense_bean_grind` with the
+  real helper, previews 147–154.
+
 ## Unreleased — CoffeeSense NFC read
 **Tap an existing CoffeeSense tag: its recipe is set and its bean card appears — like the original UI, read-only, with
 no key material in this repository.** Not yet verified on a machine. Details: [docs/nfc-plan.md](docs/nfc-plan.md)
@@ -11,7 +44,7 @@ no key material in this repository.** Not yet verified on a machine. Details: [d
 - Tap a CoffeeSense tag: recipe set
 - Bean card: name, origin, flavours
 - NFC TAGS setting: on, ask or off
-- Tags are only read, never written
+- The recipe on a tag is never changed
 ### Added
 - **`merakiplus_nfc`** (new helper, static ARMv7, shipped in every release directory): reads MIFARE Classic 1K tags on
   the reader at `/dev/i2c-1` (0x3F) **read-only** — key A `FFFFFFFFFFFF`, blocks 4–29 without the sector trailers, one
@@ -43,8 +76,7 @@ no key material in this repository.** Not yet verified on a machine. Details: [d
   at its first poll (`"rest":1`) and only that one is ignored (nfc-plan §5.7); every real tap shows the card. Regression
   tests: UI self-test, `test_nfc.py`, scenarios `coffeesense_restart_first_tap` / `coffeesense_restart_resting`.
 ### Not in this change (later phases)
-- Bean-card backgrounds from the machine's image directory (1d), a tag sound, the HOME bean pill, presets, own NDEF
-  cards. Switching to the original UI does not push the stock values first (its own next block write does).
+- A tag sound, presets, own NDEF cards. Switching to the original UI does not push the stock values first (its own next block write does).
 
 ## Unreleased — OTA phase 3 on-device fetch
 **Updates from the machine's own screen: SYSTEM › UPDATES (opt-in, default off, signed releases only).**

@@ -9,6 +9,15 @@
   },
   "events": [
     {
+      "t": 0.5,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 12
+      }
+    },
+    {
       "t": 9,
       "target": "runner",
       "op": "snapshot",

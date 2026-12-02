@@ -536,14 +536,16 @@ new version starts as soon as the machine is idle; AT NEXT START at the next pow
 
 Machines with the NFC reader (an RC522-compatible reader on the display board) read the **CoffeeSense tags** made for the
 original UI — vendor and roaster tags, and tags written with the generators described in
-[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). Tags are **only read, never written**. Details and the key
-handling: [nfc-plan.md](nfc-plan.md) §5, §6 and §13.
+[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). The recipe on a tag is **only read, never changed**; the one thing
+Meraki+ can write is a roast date, when you tap SAVE (below). Details and the key handling:
+[nfc-plan.md](nfc-plan.md) §5, §6, §13 and §14.
 
 * **Tap a tag** (machine idle): dose, brew temperature and yield are set like the original UI sets them, and the
-  **bean card** opens — name, roaster, origin, flavours, elevation · process · type · roast, the recipe
-  (*18.8 G → 36 G · 93° (SET 88.0°)* — a tag's temperature is 5 °C above the BREW TEMP value it sets, exactly as on
-  stock) and *GRINDER 12* (a recommendation; the grinder is never changed). It closes after 8 s. A value the BREW / GRIND
-  editor could not set is **skipped, not clamped** (*TEMP 85° · OUT OF RANGE, NOT SET*).
+  **bean card** opens — name, roaster, origin, flavours, the recipe (*18.8 G → 36 G · 93° (SET 88.0°)* — a tag's temperature
+  is 5 °C above the BREW TEMP value it sets, exactly as on stock), the grinder ruler with the bean's range, the roast date,
+  **CLEAR** (leave the bean) and **DONE**. It closes by itself 8 s after the dial is in range; while the dial is outside the
+  range it stays open. A tag without a grind number has the plain card (with elevation · process · type · roast). A value the
+  BREW / GRIND editor could not set is **skipped, not clamped** (*TEMP 85° · OUT OF RANGE, NOT SET*).
 * **Once per tap:** a tag left on the reader is not applied again, so your later edits stay. Lift it and tap again to
   re-apply. During a shot (or while an editor is open) the reader is not polled; a tap that arrives anyway gives
   *BUSY · TAP THE TAG AGAIN*. After a restart, the stored recipe's tag still lying on the reader does nothing; the
@@ -553,8 +555,25 @@ handling: [nfc-plan.md](nfc-plan.md) §5, §6 and §13.
 * **SYSTEM › COFFEESENSE** (shown when a reader answers): **NFC TAGS** = *APPLY ON TAP* (default, like stock) /
   *ASK FIRST* (the card opens with APPLY; nothing is set before you tap it) / *OFF* (the reader is not used).
   **BEAN CARD** shows the active tag recipe with **CLEAR** (back to your own values).
+* **HOME with a bean:** the picture the tag names (the stock UI's own image on the machine) fills the background, a
+  little darker in the middle; the text has a dark edge so that it can be read on any picture. A pill in the chart area carries the bean's name: **tap it** for the card, **tap its ✕** to leave the bean
+  (the same as CLEAR). The pill gives way to a live curve or a result.
+* **Set the grinder on the card:** the GRIND page's ruler. The tab above the scale is the dial now, the green tab
+  below it (*TAG 12*) is the size the tag recommends, the green window is the range for the beans' age. And what to do: *2 FINER →*,
+  *← 3 COARSER*, *IN RANGE ✓*. Turn the dial on the bean container; the marker follows. The grinder is only read, never
+  changed. Tab and window are on the GRIND page too while the bean is active.
+* **The range** starts from the tag's recommended size and depends on the age of the beans: a little coarser while they are
+  fresh, finer and wider as they get older; without a roast date the tag's size ± 2. It is a rule of thumb, not a
+  calibration: adjust by taste.
+* **Roast date:** the button under the ruler opens three wheels (day, month, year). They start on today when there is no date
+  yet; a date in the future becomes the last one that fits (on 2 December, day 20 = 20 November). **SAVE TO TAG**
+  keeps it on the machine and writes it to the tag. **ONLY NOW** keeps it on the machine only, until you leave the bean or tap
+  another one; the tag, and a date already on it, stay as they are (and count again at the next tap). Closing without either
+  stores nothing. SAVE TO TAG writes if the tag is on the reader or comes back within a minute (*HOLD THE TAG TO THE READER* →
+  *ROAST DATE SAVED ON THE TAG*). A tag whose spare block is already used by something else, or is write-protected, is
+  left alone (*ROAST DATE SAVED HERE, NOT ON TAG*). A new bag on a rewritten tag starts without a date.
 * Messages: *TAG NOT READABLE* (a MIFARE tag without a CoffeeSense recipe, or a read error), *UNSUPPORTED TAG* (other
   tags, bank cards), *NO TAG KEY · SEE DIAGNOSTICS*, *TAG NOT APPLIED* (the controller did not confirm; nothing changed).
 * **DIAGNOSTICS › NFC · COFFEESENSE:** the reader (*READY · 0x92*, *NO READER*, *GPIO0 OFF*, *STOCK UI ACTIVE*), the tag
   key's source and state (*STOCK · FOUND*, *… · OK* after the first good tag — never the key itself), the last tag,
-  counters and the active recipe. Previews 141–146.
+  counters and the active recipe. Previews 141–154.

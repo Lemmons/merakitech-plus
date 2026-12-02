@@ -29,6 +29,7 @@ and a short-lived /tmp dir for ctrl sockets (removed on exit). Ctrl-C cleans up
 pty/FIFO/socket/sandbox. See sim/PLAY.md for full documentation.
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -112,6 +113,43 @@ def md5_file(path):
 
 
 # ---------------------------------------------------------------- play-session
+# ---------------------------------------------------------------- NFC tags (the CoffeeSense card in the viewer)
+# The UI starts the REAL helper (fake-reader TEST build) through sim/fixtures/nfc/nfc_sim.py; play only moves tags on and
+# off the modelled reader. The tags are generated here under the published TEST key. A tag keeps what the UI writes to it
+# (the roast date record in block 1) until "Reset sandbox".
+NFC_SIM = HERE / "fixtures" / "nfc" / "nfc_sim.py"
+NFC_FAKE = ROOT / "build" / "merakiplus_nfc_fake"
+NFC_TAGS = [
+    # id, label, recipe changes (None = blank tag), block 1 (hex), chip model knobs
+    ("guji", "Guji Natural · grind 12 · blueberries", dict(n1="Guji Natural", n2="Demo Roaster", o1="Ethiopia", o2="Guji", f1="Blueberry",
+        f2="Jasmine", el="2100", pr="1", rl="2", bgn="2.1.3", gs=12, pw=18.5, bt=93, bw=38), "", ""),
+    ("huila", "Huila Washed · grind 16 · caramel", dict(n1="Huila Washed", n2="Demo Roaster", o1="Colombia", o2="Huila", f1="Caramel",
+        f2="Red Apple", el="1750", pr="3", rl="3", bgn="9.1.3", gs=16, pw=18, bt=92, bw=36), "", ""),
+    ("candy", "Anaerobic · grind 9 · gummy bears (bright picture)", dict(n1="Anaerobic Candy", n2="Demo Roaster", o1="Costa Rica", f1="Gummy Bear",
+        f2="Strawberry", el="1600", pr="7", rl="1", bgn="9.4", gs=9, pw=18, bt=94, bw=40), "", ""),
+    ("daisy", "Long names · grind 20 · white flowers (bright picture)", dict(n1="Finca La Esperanza Pink Bourbon", n2="Very Long Roastery Name",
+        o1="Guatemala", f1="Floral", el="1900", pr="5", rl="2", bgn="1.1.1", gs=20, pw=17.5, bt=93, bw=40), "", ""),
+    ("plain", "No picture, no grind number", dict(n1="House Blend", n2="Demo Roaster", o1="Brazil", ct="0", bgn="00", gs=0, pw=18, bt=92, bw=36), "", ""),
+    ("ro", "Write-protected (roast date stays on the machine)", dict(n1="Locked Tag", n2="Demo Roaster", bgn="8.2", gs=14), "", "ro=1"),
+    ("mad", "Spare block used by another app (never written)", dict(n1="Phone Formatted", n2="Demo Roaster", bgn="8.1.2", gs=14),
+        "140103E103E103E103E103E103E103E1", ""),
+    ("range", "Temperature out of range (skipped)", dict(n1="Too Cool", n2="Demo Roaster", bgn="2.4.3", gs=12, bt=85), "", ""),
+    ("blank", "Blank tag (not readable)", None, "", ""),
+]
+
+
+def nfc_write_tags(d):
+    sys.path.insert(0, str(ROOT / "tools"))
+    import gen_nfc_fixtures as gf
+    d.mkdir(parents=True, exist_ok=True)
+    for k, (tid, _, over, b1, _) in enumerate(NFC_TAGS):
+        payload = b"" if over is None else base64.b64encode(gf.cbc_encrypt(gf.TEST_KEY, gf.js(gf.with_(**over))))
+        lines = gf.mct(payload, uid=bytes([0xD0, 0x5E, 0x00, k + 1])).decode().splitlines()
+        if b1:
+            lines[2] = b1
+        (d / (tid + ".mct")).write_text("\n".join(lines) + "\n")
+
+
 class Play:
     """One interactive session: sandbox + mcu_sim + UI client + sampler."""
 
@@ -159,6 +197,8 @@ class Play:
                 scen["boot_flag_initial"] = True
             # replay/events/expect belong to the runner — not interactive play
         scen["sim"]["require_wand"] = bool(self.args.require_wand)
+        if self.ui_bin and NFC_FAKE.is_file():
+            scen["ui_env"] = {"MERAKIPLUS_NFC_BIN": str(NFC_SIM)}
         return scen
 
     def start(self):
@@ -173,8 +213,20 @@ class Play:
             lang_path = sr.sandbox / "new_customer" / "merakiplus" / "lang"
             lang_path.parent.mkdir(parents=True, exist_ok=True)
             lang_path.write_text(self.ui_lang)
+            self.nfc_on = None
+            if sr.scen.get("ui_env"):
+                nfc_write_tags(sr.sandbox / "nfc_tags")
+                sr.scen["ui_env"]["MERAKIPLUS_NFC_LOG"] = str(sr.sandbox / "nfc_chip.log")
+                if self.args.nfc_images:            # the display's own /customer/imgs/nfc (not in this repository)
+                    dst = sr.sandbox / "customer" / "imgs" / "nfc"
+                    dst.mkdir(parents=True, exist_ok=True)
+                    for p in sorted(Path(self.args.nfc_images).iterdir()):
+                        if p.is_file() and p.read_bytes()[:4] == b"\x89PNG":
+                            shutil.copy(p, dst / (p.name if p.name.endswith(".png") else p.name + ".png"))
             sr.start_sim()
             sr.start_ui()
+            for w, v in ((65, 3219), (75, 0xFFFF), (37, 15)):      # a grinder with the 1..30 scale, the dial at 15
+                sr.sim_ctrl.call({"cmd": "inject", "event": {"type": "set_reg", "word": w, "value": v}})
             self.ui_intentional = False
             self.link_closed = False
             self.toasts.clear()
@@ -282,7 +334,49 @@ class Play:
             return {"ok": False, "error": str(e)}
         self.ui_intentional = False
         self._drain(sr.ui_proc, self.ui_stderr)
+        self.nfc_on = None                  # the new helper starts with an empty reader
         return {"ok": True}
+
+    # ------------------------------------------------------------ NFC
+    def _nfc_sync(self, sr):
+        """what the UI wrote to the tag on the reader (the chip model logs it) goes into that tag's dump"""
+        log = sr.sandbox / "nfc_chip.log"
+        w = [l.split()[2] for l in log.read_text().splitlines() if l.startswith("write 1 ")] if log.exists() else []
+        if w and self.nfc_on:
+            p = sr.sandbox / "nfc_tags" / (self.nfc_on + ".mct")
+            lines = p.read_text().splitlines()
+            lines[2] = w[-1].upper()
+            p.write_text("\n".join(lines) + "\n")
+        if log.exists():
+            log.write_text("")
+
+    def nfc(self, tag):
+        """tag id = put it on the reader; None = lift it"""
+        with self.lock:
+            sr = self.sr
+        if sr is None or not sr.scen.get("ui_env"):
+            return {"ok": False, "error": "no NFC helper (./build.sh host builds build/merakiplus_nfc_fake)"}
+        slot = sr.sandbox / "nfc_slot"
+        self._nfc_sync(sr)
+        if tag is None:
+            slot.write_text("")
+            self.nfc_on = None
+            return {"ok": True, "tag": None}
+        t = next((t for t in NFC_TAGS if t[0] == tag), None)
+        if t is None:
+            return {"ok": False, "error": f"unknown tag {tag}"}
+        if self.nfc_on and self.nfc_on != tag:
+            slot.write_text("")
+            time.sleep(0.8)                 # lifted long enough for "gone"
+        slot.write_text(f"{sr.sandbox / 'nfc_tags' / (tag + '.mct')} {t[4]}".strip() + "\n")
+        self.nfc_on = tag
+        return {"ok": True, "tag": tag}
+
+    def nfc_info(self, sr):
+        if not sr.scen.get("ui_env"):
+            return None
+        self_on = getattr(self, "nfc_on", None)
+        return {"on": self_on, "tags": [{"id": t[0], "label": t[1]} for t in NFC_TAGS]}
 
     # ------------------------------------------------------------ ctrl calls
     def _sim_call(self, req, timeout=2.0):
@@ -685,6 +779,7 @@ class Play:
                                if v == sim_ping["profile"]), "custom"),
                     "require_wand": sim_ping.get("require_wand", False),
                     "gesture": self.last_gesture,
+                    "nfc": self.nfc_info(sr),
                     "exports": list(self.exports),
                     "buttons": {n: list(b) for n, b in refc.BUTTONS.items()},
                     "settings_btn": list(refc.SETTINGS_BTN),
@@ -905,6 +1000,11 @@ class Handler(BaseHTTPRequestHandler):
             if b.get("reload", True):
                 play._ui_call({"cmd": "config_reload"})
             return {"ok": True, "field": b["field"], "value": b["value"]}
+        if path == "/api/nfc":
+            return play.nfc(b.get("tag"))
+        if path == "/api/dial":              # the grinder's measured grind size (word 37)
+            return play._sim_call({"cmd": "inject", "event": {
+                "type": "set_reg", "word": 37, "value": max(1, min(30, int(b.get("value", 15))))}})
         if path == "/api/snapshot":
             return play.snapshot_export(b.get("label", "snap"))
         if path == "/api/restart_ui":
@@ -1094,6 +1194,9 @@ def main():
                     help="require wand contact (PE.2) for steam (default: no in play)")
     ap.add_argument("--keep", action="store_true",
                     help="keep sandbox/run dir on exit (debugging)")
+    ap.add_argument("--nfc-images", metavar="DIR",
+                    help="directory with the stock bean pictures (PNG files named 2.1.3 or 2.1.3.png); "
+                         "they are not in this repository")
     ap.add_argument("--no-browser", action="store_true", help="do not open a browser automatically")
     ap.add_argument("--smoke", action="store_true",
                     help="headless smoke test (viewer + API + state changes) and exit")

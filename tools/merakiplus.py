@@ -71,13 +71,13 @@ RAW_AUDIO = "https://raw.githubusercontent.com/" + REPO + "/{ref}/audio/{name}"
 
 # md5 of the shipped device binaries in bin/ (kept in sync with bin/MD5SUMS by CI).
 BIN_MD5 = {
-    "merakiplus": "f503fba5d213f0e889e9366807f277d8",
+    "merakiplus": "89f59e8d270611b3c905fb9eb5af9a9a",
     "switcher": "e02a463c16278545c04b8e4022b8369f",
     "grab_shim.so": "c42076c807c54d477a5868977404186d",
     "merakiplus_snd": "a7659c176b8ef78385b0b612a69e81ca",
     "merakiplus_boot": "c0035acd75049bea2570a6ea99c4ab5d",
     "merakiplus_upd": "36f3df7582877f3c2bc371d3222d128d",          # OTA phase 3: the on-device updater (in every release directory)
-    "merakiplus_nfc": "ee9526890d1e4b8b7587456e00cb64da",          # CoffeeSense NFC: the read-only tag reader (in every release directory)
+    "merakiplus_nfc": "e342db1e56c08eb22c3dbf2272ee7128",          # CoffeeSense NFC: the tag reader (in every release directory)
 }
 # v6.18: Meraki+'s own sounds (tools/gen_audio.py; docs/audio.md; v6.19: marimba / glockenspiel timbres) — installed next to the sound helper
 AUDIO_MD5 = {
@@ -88,13 +88,13 @@ AUDIO_MD5 = {
 # SHA-256 of the same files (docs/ota-plan.md phase 1a). Checked on the computer before upload, and on the display
 # when its busybox has sha256sum. md5 stays as well (the display always has md5sum; older docs/scripts quote it).
 BIN_SHA256 = {
-    "merakiplus": "4392eb3318896ed10644ef86e95ac588aa7668b6199744459b0ba4119b889300",
+    "merakiplus": "9ec94413454a2f46ca9ecd76e3f84bab9d989ccb1cd14d34e8551b61240d4af6",
     "switcher": "6af721e297e8d13dedc9ad9c14bf39d925eb7d4cc7ae9fab49f99b428873d5bf",
     "grab_shim.so": "c02f61b53ec4613f04950966bcfab7e7aa2ad53dfe1035eae22a542861d268d7",
     "merakiplus_snd": "84c06c507a04d0c06ae9250a60405f10bcf05b105e481144869180fd30d479cb",
     "merakiplus_boot": "4cbcc5fb20469ba25b79ee1523b4639a2a81af84e96b996e97d2af0d535fd8ed",
     "merakiplus_upd": "d1644c3a3d114f1ce74f363ad34bcdb3a85f7417167cb0735852d714590c61aa",
-    "merakiplus_nfc": "71db6d637650c5178cd5bd78083903d07ad85df10bb272d2e0626a3fa92789b2",
+    "merakiplus_nfc": "0410e999ed8cd620e64061121140a4d633e01219d2523d123f12084f30218cc2",
 }
 AUDIO_SHA256 = {
     "start.wav": "4633a9ecd800119732886e5255f404d76eb9743dda3ebdd2c270d5106650ff01",
@@ -1361,7 +1361,7 @@ def cmd_install(dev, o, args):
     check_arm_elf(snd, "merakiplus_snd")
     upd = get_binary("merakiplus_upd", args, o)                  # OTA phase 3: the on-device updater (SYSTEM > UPDATES)
     check_arm_elf(upd, "merakiplus_upd")
-    nfc = get_binary("merakiplus_nfc", args, o)                  # CoffeeSense NFC: the read-only tag reader (SYSTEM > NFC TAGS)
+    nfc = get_binary("merakiplus_nfc", args, o)                  # CoffeeSense NFC: the tag reader (SYSTEM > NFC TAGS)
     check_arm_elf(nfc, "merakiplus_nfc")
     boot = get_binary("merakiplus_boot", args, o)                # v6.21: the launcher (/new_customer/demo_v9)
     check_arm_elf(boot, "merakiplus_boot")

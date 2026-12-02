@@ -10,7 +10,17 @@
     "MERAKIPLUS_NFC_BIN": "{sim}/fixtures/nfc/nfc_sim.py",
     "MERAKIPLUS_NFC_SIM_TAGS": "0:example.mct 9:- 12:example.mct"
   },
-  "events": [],
+  "events": [
+    {
+      "t": 0.5,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 12
+      }
+    }
+  ],
   "expect": [
     {
       "kind": "state",

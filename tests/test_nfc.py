@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_nfc.py — the read-only CoffeeSense helper (src/merakiplus_nfc.c; docs/nfc-plan.md §9.1, §9.4).
+"""test_nfc.py — the CoffeeSense helper (src/merakiplus_nfc.c; docs/nfc-plan.md §9.1, §9.4, §14).
 
 Needs ./build.sh host (build/merakiplus_nfc_host and the TEST build build/merakiplus_nfc_fake, whose I²C backend is a
 register-level chip model with one MIFARE Classic tag — src/merakiplus_nfc_fake.h). Runs:
@@ -9,10 +9,12 @@ register-level chip model with one MIFARE Classic tag — src/merakiplus_nfc_fak
   * the key provider (`keycheck`) against synthetic stock programs carrying the published TEST key: candidate order,
     every structural negative, key-file rules, and a mutation run that must never yield a wrong key
   * the daemon end to end against the chip model: arrival / rest / gone / re-tap, poll off-on, stock guard, gpio0,
-    absent reader, exactly 7 authentications and the 20 data blocks, Crypto1 + antenna off at every session end,
+    absent reader, exactly 7 authentications and the 20 data blocks (+ sector 0 blocks 1 and 2), Crypto1 + antenna off at every session end,
     7-byte UIDs, non-Classic tags, wrong key A, a tag pulled away mid-read, the model's write trap
+  * the roast date record (§14): written only on command, only to block 1, only to the commanded tag + payload, only when
+    blocks 1-2 are blank or ours; read back; bound to the payload; refused / interrupted writes
   * key secrecy: no output of any run contains the test key (raw, hex, Base64)
-  * the shipped builds contain none of the TEST build's knobs, and the source has no write-class command
+  * the shipped builds contain none of the TEST build's knobs, and the source has exactly one write command (block 1)
 
     python3 tests/test_nfc.py [-v]
 """
@@ -247,7 +249,7 @@ def sessions(lines):
     return out
 
 
-TAG_CMDS = ("wupa", "reqa", "anticoll", "select", "auth", "read", "hlta")
+TAG_CMDS = ("wupa", "reqa", "anticoll", "select", "auth", "read", "write", "hlta")
 
 
 def clean_end(sess):
@@ -396,8 +398,10 @@ def t_daemon_basic():
         ss = sessions(root.loglines())
         auths = [l for s in ss for l in s if l.startswith("auth ")]
         reads = [int(l.split()[1]) for s in ss for l in s if l.startswith("read ")]
-        check("exactly 7 authentications, key A, on blocks 4,8,..,28", auths == [f"auth {b} ok" for b in range(4, 32, 4)], str(auths))
-        check("exactly the 20 data blocks, in order, no trailer, nothing past 29", reads == gf.WINDOW, str(reads))
+        check("exactly 8 authentications, key A: blocks 4,8,..,28, then sector 0", auths == [f"auth {b} ok" for b in range(4, 32, 4)] + ["auth 1 ok"], str(auths))
+        check("exactly the 20 data blocks, in order, then blocks 1 and 2; no trailer, nothing past 29", reads == gf.WINDOW + [1, 2], str(reads))
+        check("a tap never writes", not any(l.startswith("write") for s in ss for l in s))
+        check("blank sector 0 -> ext blank, no roast date", tags and tags[0].get("ext") == "blank" and "rd" not in tags[0], str(tags))
         check("every session ends with Crypto1 off and the antenna off", ss and all(clean_end(s) for s in ss))
         check("every session starts with a soft reset", ss and all(s and s[0] == "softreset" for s in ss))
         check("resting: presence polls only (no further reads)", sum(1 for s in ss if any(l.startswith("read") for l in s)) == 1)
@@ -496,6 +500,122 @@ def t_daemon_tags():
         root.cleanup()
 
 
+EPOCH = 18262                      # 2020-01-01 as days since 1970-01-01
+
+
+def rec(pid, day, ver=1):
+    """Meraki+'s block 1 record, built independently of the helper"""
+    b = b"MK+" + bytes([ver]) + struct.pack("<IH", int(pid, 16), day - EPOCH if day else 0) + bytes(4)
+    c = 0x6363
+    for x in b:
+        x ^= c & 0xFF
+        x = (x ^ (x << 4)) & 0xFF
+        c = ((c >> 8) ^ (x << 8) ^ (x << 3) ^ (x >> 4)) & 0xFFFF
+    return b + struct.pack("<H", c)
+
+
+def t_roast():
+    """docs/nfc-plan.md §14: the roast date record in block 1"""
+    root = Root()
+    day = 20789
+    pid = json.loads((FIX / "cases.json").read_text())["example"]["expect"]["pid"]
+    uid = "3B9C11F0"
+
+    def mct(name, b1=None, b2=None):
+        ls = (FIX / "example.mct").read_text().splitlines()
+        for k, b in ((2, b1), (3, b2)):
+            if b:
+                ls[k] = b.hex().upper()
+        f = root.d / name
+        f.write_text("\n".join(ls) + "\n")
+        return f
+
+    def writes():
+        return [l for l in root.loglines() if l.startswith("write ")]
+
+    def start(path=None, **kw):
+        root.log.write_text("")
+        if path is None:
+            root.tag("example", **kw)
+        else:
+            root.slot.write_text(" ".join([str(path)] + [f"{k}={v}" for k, v in kw.items()]) + "\n")
+        d = Daemon(root)
+        d.wait(lambda e: e.get("ev") == "ready")
+        d.send("poll on")
+        d.wait(lambda e: e.get("ev") == "tag")
+        return d
+
+    try:
+        d = start()
+        for bad in (f"{uid} {pid}", f"{uid} {pid} -1", f"{uid} {pid} 5", f"{uid} {pid} {day}x", f"{uid[:6]} {pid} {day}", f"{uid} {pid[:6]} {day}", "x"):
+            d.send("roast " + bad)
+        d.pump(0.4)
+        check("malformed roast commands write nothing", not writes() and not d.evs("wr"), str(writes()))
+        d.send(f"roast {uid} {pid} {day}")
+        check("roast, tag resting -> ok", d.wait(lambda e: e.get("ev") == "wr") and d.evs("wr")[-1] == {"ev": "wr", "ok": 1, "rd": day}, str(d.evs("wr")))
+        check("... exactly one write, block 1, the documented record", writes() == ["write 1 " + rec(pid, day).hex()], str(writes()))
+        d.pump(0.4)
+        check("... and nothing more while it rests; no second tag event", len(writes()) == 1 and len(d.evs("tag")) == 1 and len(d.evs("wr")) == 1)
+        root.tag(None)
+        d.wait(lambda e: e.get("ev") == "gone")
+        root.tag("example")
+        d.wait(lambda e: len(d.evs("tag")) == 2)
+        t = d.evs("tag")[-1]
+        check("the next tap carries the roast date", t.get("ext") == "ours" and t.get("rd") == day, str(t))
+        root.tag(None)
+        d.wait(lambda e: len(d.evs("gone")) == 2)
+        d.send(f"roast {uid} {pid} {day + 3}")
+        d.pump(0.3)
+        check("roast without the tag: waits", len(writes()) == 1 and len(d.evs("wr")) == 1)
+        root.tag("out_of_range", uid="11223344")
+        d.wait(lambda e: e.get("uid") == "11223344")
+        d.pump(0.2)
+        check("roast: another tag is read, never written", len(writes()) == 1 and len(d.evs("wr")) == 1)
+        root.tag("example")
+        d.wait(lambda e: len(d.evs("wr")) == 2)
+        check("roast: written when its tag arrives (our own record is replaced)", writes()[1:] == ["write 1 " + rec(pid, day + 3).hex()], str(writes()))
+        ss = sessions(root.loglines())
+        check("every session with a write ends cleanly", all(clean_end(s) for s in ss))
+        d.send(f"roast {uid} {pid} 0")
+        d.wait(lambda e: len(d.evs("wr")) == 3)
+        check("day 0 clears the date", writes()[-1] == "write 1 " + rec(pid, 0).hex())
+        d.send("roast 3B9C11F0 00000000 " + str(day))
+        d.wait(lambda e: len(d.evs("wr")) == 4)
+        check("another payload on that tag -> err pid, no write", d.evs("wr")[-1].get("err") == "pid" and len(writes()) == 3, str(d.evs("wr")))
+        rc = d.close()
+        check("daemon exit 0, never the write trap", rc == 0 and "WRITE-CLASS" not in "\n".join(root.loglines()))
+
+        for name, b1, b2, kw, want_ext, want_err in (
+                ("mad", bytes.fromhex("14010003E103E103E103E103E103E103"), None, {}, "other", "other"),
+                ("block2", None, b"\x01" + bytes(15), {}, "other", "other"),
+                ("wprot", None, None, {"ro": "1"}, "blank", "ro")):
+            d = start(mct(name + ".mct", b1, b2), **kw)
+            t = d.evs("tag")[-1]
+            d.send(f"roast {uid} {pid} {day}")
+            d.wait(lambda e: e.get("ev") == "wr")
+            check(f"{name}: ext {want_ext}, refused with err {want_err}, nothing written",
+                  t.get("ext") == want_ext and d.evs("wr")[-1] == {"ev": "wr", "ok": 0, "err": want_err} and not writes(), f"{t} {d.evs('wr')}")
+            d.close()
+        d = start(drop_write="1")
+        d.send(f"roast {uid} {pid} {day}")
+        d.pump(0.4)
+        check("tag pulled away during the write: no outcome yet, no write", not d.evs("wr") and not writes())
+        root.tag("example")
+        d.wait(lambda e: e.get("ev") == "wr")
+        check("... written when it comes back", d.evs("wr")[-1].get("ok") == 1 and len(writes()) == 1, str(d.evs("wr")))
+        d.send(f"roast {uid} {pid} {day}")
+        d.send("roast off")
+        d.close()
+        for name, b1, want in (("same payload", rec(pid, day), day), ("another payload (rewritten tag)", rec("12345678", day), None),
+                               ("damaged record", rec(pid, day)[:-1] + b"\x00", None), ("newer version", rec(pid, day, 2), None)):
+            d = start(mct("r.mct", b1))
+            t = d.evs("tag")[-1]
+            check(f"record with {name}: rd {want}", t.get("ext") == "ours" and t.get("rd") == want, str(t))
+            d.close()
+    finally:
+        root.cleanup()
+
+
 def t_guard():
     root = Root()
     try:
@@ -570,7 +690,7 @@ def t_lifecycle():
         ss = sessions(root.loglines())
         check("SIGTERM -> exits; every session it ran ended cleanly", d.p.returncode is not None and all(clean_end(s) for s in ss))
         # the model's write trap works (the shipped helper has no way to send such a byte; the TEST build's raw command does)
-        for cmd in ("A0 04", "A2 04", "C0 04", "C1 04", "C2 04", "B0 04"):
+        for cmd in ("A0 04", "A0 01", "A0 02", "A2 04", "C0 04", "C1 04", "C2 04", "B0 04"):
             root.log.write_text("")
             d = Daemon(root)
             d.wait(lambda e: e.get("ev") == "ready")
@@ -591,8 +711,10 @@ def t_static():
     src = (ROOT / "src/merakiplus_nfc.c").read_text()
     body = src[src.index("* bus. Register-addressed"):src.index("* exclusivity guard")]     # the reader driver
     hits = re.findall(r"0x(?:A0|A2|C0|C1|C2|B0)\b", body, re.I)
-    check("helper source has no write-class command byte (0xA0/A2/C0/C1/C2/B0)", not hits, str(hits))
-    check("helper source has no write function (PcdWrite/mf_write/ntag_write)", not re.search(r"(?i)pcdwrite|mf_?write|ntag_?write|write_block", body))
+    check("helper source has exactly one write command byte: 0xA0, with the block number as a constant (block 1)",
+          hits == ["0xA0"] and "static const uint8_t cmd[2]={0xA0,EXT_BLK};" in body and len(re.findall(r"#define EXT_BLK +1\n", src)) == 1, str(hits))
+    check("the write function has one caller, behind the UID + payload + blank-or-ours checks", len(re.findall(r"\bext_put\(", body)) == 2)
+    check("no other write function (PcdWrite/mf_write/ntag_write)", not re.search(r"(?i)pcdwrite|mf_?write|ntag_?write|write_block", body))
     check("gpio is never opened for writing", not re.search(r"gpio[^\n]*O_(?:WR|RDWR)", src) and "GPIO0_VALUE),O_RDONLY" in src.replace(" ", ""))
     knobs = (b"MERAKIPLUS_NFC_ROOT", b"MERAKIPLUS_NFC_TAG", b"MERAKIPLUS_NFC_LOG", b"MERAKIPLUS_NFC_FAKE", b"MERAKIPLUS_NFC_TICK_MS",
              b"fake-raw", b"WRITE-CLASS")
@@ -622,7 +744,7 @@ def main():
         if not b.exists():
             print(f"test_nfc.py: {b.relative_to(ROOT)} missing — run ./build.sh host first")
             return 2
-    for t in (t_selftest, t_fixtures, t_keyprovider, t_daemon_basic, t_daemon_first_tap, t_daemon_tags, t_guard, t_lifecycle, t_static, t_secrecy):
+    for t in (t_selftest, t_fixtures, t_keyprovider, t_daemon_basic, t_daemon_first_tap, t_daemon_tags, t_roast, t_guard, t_lifecycle, t_static, t_secrecy):
         if VERBOSE:
             print(f"== {t.__name__}")
         t()

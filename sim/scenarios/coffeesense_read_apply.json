@@ -5,6 +5,15 @@
   "ui_only": true,
   "events": [
     {
+      "t": 0.5,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 12
+      }
+    },
+    {
       "t": 1,
       "target": "ui",
       "cmd": "nfc",

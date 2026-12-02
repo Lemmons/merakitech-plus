@@ -578,3 +578,9 @@ additive; the contract above, `mcu_sim.py` and the runner are unchanged. Backgro
   helper: an empty reader at start -> the first tap shows the card; the tag resting at start (`"rest":1`) -> nothing until
   it is lifted and tapped again. Each checks the controller words / frames on
   the `mcu_sim` side, that no start word is sent and that `config.json` is unchanged (`config_writes` 0). Green EN + DA.
+* **The bean (nfc-plan §14):** event lines may carry `"ext"` and `"rd"`; `{"ev":"wr","ok":1,"rd":…}` / `{"ev":"wr","ok":0,"err":…}`.
+  State `nfc.bean` = `{pill, bg: none|ok|missing|bad, age (-1 = unknown), range [lo, hi], off (> 0 finer, < 0 coarser), roast_day,
+  tag_write (a date waits for its tag), edit_day}`; `shown.x` = `"date"` for the roast date wheels. Layout: the card of an active
+  bean has `roast_date` / `clear` / `done` (instead of `cancel` / `save`), the wheels `wheel_day` / `wheel_month` / `wheel_year` /
+  `only_now` / `save_to_tag`, HOME `bean` / `bean_exit`. The card stays open while the dial (word 37) is outside the bean's range, so scenarios
+  that expect it to close set word 37 = 12 first. `coffeesense_bean_grind` (46 s, 41 checks; the real helper) covers the whole path.

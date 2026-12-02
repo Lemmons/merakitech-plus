@@ -1,0 +1,339 @@
+{
+  "name": "coffeesense_bean_grind",
+  "description": "CoffeeSense NFC, the grinder and the roast date on the bean card, full chain with the REAL helper (fake-reader TEST build): the dial at 17 is outside the tag's range (12, no roast date -> 10-14), so the card says 3 FINER and stays open; turning the dial to 12 is followed live; the roast date button opens the wheels on today; a tap one row up on the month wheel = 2 November; SAVE TO TAG writes the date to the resting tag (block 1 of the chip model) and to the machine's own file; DONE -> HOME with the bean's pill; the tag lifted and tapped again brings its own roast date; the pill's x leaves the bean (the values go back). Only single-word frames for words 4 and 11, no config write.",
+  "duration_s": 46,
+  "ui_only": true,
+  "ui_env": {
+    "MERAKIPLUS_NFC_BIN": "{sim}/fixtures/nfc/nfc_sim.py",
+    "MERAKIPLUS_NFC_SIM_TAGS": "2:example.mct 18:- 21:example.mct",
+    "MERAKIPLUS_SIM_CLOCK": "2026-12-02T10:00:00Z"
+  },
+  "events": [
+    {
+      "t": 0.5,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 17
+      }
+    },
+    {
+      "t": 6.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-out"
+    },
+    {
+      "t": 7,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 12
+      }
+    },
+    {
+      "t": 8.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-in"
+    },
+    {
+      "t": 9,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "roast_date",
+      "ms": 90
+    },
+    {
+      "t": 10.2,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "wheels-today"
+    },
+    {
+      "t": 10.6,
+      "target": "ui",
+      "cmd": "touch",
+      "x": 240,
+      "y": 174,
+      "ms": 90
+    },
+    {
+      "t": 11.6,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "wheels-month-back"
+    },
+    {
+      "t": 12,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save_to_tag",
+      "ms": 90
+    },
+    {
+      "t": 13.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-date"
+    },
+    {
+      "t": 14.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "done",
+      "ms": 90
+    },
+    {
+      "t": 35,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "bean",
+      "ms": 90
+    },
+    {
+      "t": 36.2,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-stored"
+    },
+    {
+      "t": 37,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "done",
+      "ms": 90
+    },
+    {
+      "t": 39.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-bean"
+    },
+    {
+      "t": 40,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "bean_exit",
+      "ms": 90
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 6,
+      "window": 1.0,
+      "equals": "tag"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 6,
+      "window": 1.0,
+      "equals": "applied"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.range",
+      "t": 6,
+      "window": 1.0,
+      "equals": [
+        10,
+        14
+      ]
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.off",
+      "t": 6,
+      "window": 1.0,
+      "equals": 3
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.roast_day",
+      "t": 6,
+      "window": 1.0,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.off",
+      "t": 8.3,
+      "window": 1.0,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 10.2,
+      "window": 0.5,
+      "equals": "date"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.roast_day",
+      "t": 11.6,
+      "window": 0.5,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 13.5,
+      "window": 0.8,
+      "equals": "tag"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.tag_write",
+      "t": 13.5,
+      "window": 0.8,
+      "equals": false
+    },
+    {
+      "kind": "page",
+      "t": 15.6,
+      "window": 0.8,
+      "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.applied",
+      "t": 30,
+      "window": 2,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "nfc.card.mode",
+      "t": 36.2,
+      "window": 0.6,
+      "equals": "stored"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.pill",
+      "t": 39.3,
+      "window": 0.6,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "nfc.layer",
+      "t": 43,
+      "window": 1.0,
+      "equals": null
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.pill",
+      "t": 43,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "page",
+      "t": 43,
+      "window": 1,
+      "value": "home"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        180
+      ],
+      "t0": 2,
+      "t1": 7
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 11,
+      "words": [
+        880
+      ],
+      "t0": 2,
+      "t1": 7
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 4,
+      "t0": 7.5,
+      "t1": 39.5
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        185
+      ],
+      "t0": 40,
+      "t1": 42.5
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 3,
+      "t0": 1.5,
+      "t1": 45
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 6,
+      "t0": 1.5,
+      "t1": 45
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t": 45,
+      "window": 0.9,
+      "equals": 0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.edit_day",
+      "t": 10.2,
+      "window": 0.5,
+      "equals": 20789
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.edit_day",
+      "t": 11.6,
+      "window": 0.5,
+      "equals": 20759
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.roast_day",
+      "t": 13.5,
+      "window": 0.8,
+      "equals": 20759
+    },
+    {
+      "kind": "state",
+      "path": "nfc.bean.age",
+      "t": 30,
+      "window": 2,
+      "equals": 30
+    }
+  ]
+}

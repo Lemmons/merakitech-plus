@@ -17,8 +17,9 @@ else NFC can do — linking tags to presets, writing Meraki+'s own NDEF cards �
 > **What changed in this revision (read-first).** The earlier plan put Meraki+'s own tag format first and rejected
 > reading vendor tags. That order is reversed: phase 1 is now *CoffeeSense read parity* (§5), with the key handled by
 > runtime extraction on the owner's machine (§6). Writing or sharing tags (NDEF on NTAG) is demoted to an optional
-> later phase (§8, phase 3). Meraki+ still **never writes a MIFARE Classic tag** and the repository still carries
-> **no key material**.
+> later phase (§8, phase 3). Meraki+ still **never changes a tag's recipe** and the repository still carries
+> **no key material**. (Since §14 it writes one thing, on the user's command: its own roast date record in sector 0,
+> which neither the stock UI nor the CoffeeSense writer uses.)
 
 ## 1. Summary
 
@@ -169,7 +170,8 @@ Base64, AES, JSON validation. The UI process receives decoded, normalized fields
 * **Driver.** A minimal RC522/FM175xx Type A driver:
   * SoftReset, A-mode config (the stock register values from §2.1, as data)
   * REQA/WUPA, anticollision CL1 (+ CL2 so that other tag types can be named), SELECT, HLTA, CRC_A via the chip
-  * MIFARE Classic: `MFAuthent` with key A, READ (0x30). **No write, no value-block command, no key change.**
+  * MIFARE Classic: `MFAuthent` with key A, READ (0x30). **No value-block command, no key change, no recipe write**; the
+    one WRITE is the roast date record in block 1 (§14).
 
   Type B is not needed. NTAG READ/WRITE is not part of phase 1 (it arrives with the optional phase 3b).
 * **Poll.** One WUPA every 250 ms (4 Hz), but only while the UI says `poll on`. That is HOME/sheets idle; it is off during
@@ -226,9 +228,10 @@ tap → 5.1 session → 5.2 read 20 blocks → 5.3 Base64 + AES + JSON → 5.4 v
    is protected by the chip-checked CRC_A.
 4. Concatenate → 320 bytes. Any failed step ends the session with an `err` event; partial data is never passed on.
 
-**Never write.** The phase 1 helper has no code path that sends a MIFARE write (0xA0), an Ultralight write (0xA2), a
-value-block command (0xC0/0xC1/0xC2/0xB0) or a trailer update. This is enforced by a driver test that fails on any
-such command byte reaching the chip model (§9.1) — vendor and roaster cards cannot be damaged by Meraki+.
+**A tap never writes.** The helper has no code path that sends an Ultralight write (0xA2), a value-block command
+(0xC0/0xC1/0xC2/0xB0), a trailer update or a MIFARE write (0xA0) to anything but block 1. This is enforced by a driver
+test that fails on any such command byte reaching the chip model (§9.1). The block 1 write exists for the roast date
+only and runs on an explicit SAVE; its rules are §14.
 
 Timing: 7 authentications + 20 reads in one session. The estimate is 0.3–0.8 s over register-at-a-time I²C; it must be
 measured (§12 H9). A tag pulled away mid-read produces no event; the next poll starts over.
@@ -486,8 +489,9 @@ This is the maintainers' reasoning, **not legal advice**; item 10 of the README'
 * **No protection of anyone's work is defeated.** The AES layer hides a recipe (numbers and a bean description) on a tag
   the user holds; it does not gate access to the program or to any other protected work. The payload is not authenticated
   and the MIFARE sector key is the public transport default.
-* **Read-only towards third parties.** Meraki+ never writes MIFARE Classic, so it neither alters nor produces CoffeeSense
-  tags. A roaster's tag is read the way the machine it was made for reads it.
+* **The recipe stays the roaster's.** Meraki+ neither alters nor produces the CoffeeSense payload (sectors 1–15) and never
+  encrypts with the vendor key. A roaster's tag is read the way the machine it was made for reads it. The roast date
+  record (§14) is written next to it, only when the owner asks for it, in plain bytes of Meraki+'s own format.
 * **Other jurisdictions differ** (for example the conditions of the US interoperability exemption). The feature is off
   when `NFC TAGS` is `OFF`, and a user who is unsure can leave it there.
 * **Hygiene.** A leaked key cannot be un-published. Keeping it — and everything derived from it — out of the tree, the
@@ -505,7 +509,7 @@ This is the maintainers' reasoning, **not legal advice**; item 10 of the README'
 | 6 | *Optional:* Meraki+'s own recipe/bean cards on NTAG (NDEF, presets-spec §7): write a preset to a tag, read it on any Meraki+ machine, phone-writable | NTAG read/write (H6) | 3b |
 | 7 | Roast-date freshness, maintenance tags, guest mode, user profile tags, show the last stock bean card (`/customer/nfc.json`, read-only) | 1 or 3 | 4 |
 | — | Tap-to-wake / tap-to-preheat | Off by default and only behind an explicit setting: a tag should not heat a boiler unattended | 4 (optional) |
-| — | Writing CoffeeSense (MIFARE Classic) tags | **Rejected.** Meraki+ never writes MIFARE Classic and never encrypts with the vendor key. The [reference](stock-coffeesense-nfc.md#generate-an-mct-file-and-write-it-to-an-existing-tag) describes how users can write tags with other tools | — |
+| — | Writing CoffeeSense (MIFARE Classic) tags | **Rejected** for the recipe: Meraki+ never writes sectors 1–15 and never encrypts with the vendor key. (The roast date record in sector 0 is §14.) The [reference](stock-coffeesense-nfc.md#generate-an-mct-file-and-write-it-to-an-existing-tag) describes how users can write tags with other tools | — |
 
 ## 8. Phasing
 
@@ -650,7 +654,7 @@ from a generator export); Meraki+ running with stock stopped or on a slot B boot
   reader can reach the screen. This is why applying on tap — stock's behaviour — is acceptable as the default.
 * **Tag content is untrusted input.** The payload is unauthenticated: anyone with the format and a key can make a tag. The
   decoder is bounded and fuzzed; text is sanitized before it is drawn or stored; `bgn` cannot name a path.
-* **Read-only.** Phase 1 has no tag-write code. The optional phase 3b writes NTAG only and refuses MIFARE Classic.
+* **One write.** The roast date record in block 1, on SAVE only (§14); no other tag-write code exists. The optional phase 3b writes NTAG only and refuses MIFARE Classic.
 * **A UID is not identity.** UIDs are readable by anyone and cloneable. Linking a UID (phase 3a) is a convenience button and
   never an authorization.
 * **Tags carry no secrets** and Meraki+ stores none from them: no Wi-Fi data, no personal data beyond a bean description.
@@ -726,7 +730,7 @@ grep -c presetStore /customer/config.json
 | Plan item | Where | Notes |
 |---|---|---|
 | Helper §4: reader driver, poll/arrival, exclusivity guard, events, diag | `src/merakiplus_nfc.c` | Static ARMv7 in `bin/`, shipped in every release directory (installer, signed release). Stock = a process whose executable is `/customer/demo_v9` and that is not stopped (the UI's own rule), checked before every session. Every session: SoftReset, version read, stock's Type A register values (as data), WUPA, CL1/CL2, and at the end HLTA, Crypto1 off, antenna off, idle. One RF-free probe at start; otherwise the bus is touched only while the UI says `poll on`. gpio0 is read, never written |
-| §5.2 MIFARE Classic read-only | same | Key A `FFFFFFFFFFFF`, one authentication per sector 1..7, READ of the 20 data blocks. **No write, value-block or trailer command exists in the source**; the chip model in `tests/test_nfc.py` aborts on any such byte |
+| §5.2 MIFARE Classic read-only | same | Key A `FFFFFFFFFFFF`, one authentication per sector 1..7, READ of the 20 data blocks. **No value-block or trailer command exists in the source, and the only write is block 1 (§14)**; the chip model in `tests/test_nfc.py` aborts on any such byte |
 | §5.3/§5.4 decode + normalization | same | Strict flat JSON parser, all 17 names, numbers as integers (`pw` in tenths), text sanitized, `bgn` regex. A 240-byte JSON (344 Base64 characters) also decodes: the block the 320-byte window cuts off is pure PKCS#7 padding, which stock does not check either |
 | §6 key provider | same | §6.2 exactly (symbol lookup, structure check, memory only, non-dumpable); fallbacks slot-B vendor backup and a user-supplied `nfc.key` (mode 0600, removed by `revert`). The build table (§6.3 row 2) is not implemented (no stripped build known) |
 | §5.5 apply as a tag recipe layer | `src/merakiplus.c` (`tagl`, `tag_*`) | `[tag]` block + `nfc=` line in `/new_customer/merakiplus/presets`; stock arithmetic; single-word frames only where the controller differs, with rollback; never `config.json`, never a start word |
@@ -742,8 +746,7 @@ grep -c presetStore /customer/config.json
   tweak. A tag whose value is out of range leaves that field as it was (it is not reverted to `base`).
 * **SWITCH TO ORIGINAL** does not push `base` first (§4.5 of presets-spec): the stock UI's own next block write sends its
   values. On return, the activity frames and the boot push carry the tag's values again.
-* **No HOME bean pill, no tag sound, no backgrounds (1d), no SAVE AS PRESET.** The card is reached from SYSTEM ›
-  COFFEESENSE › BEAN CARD.
+* **No tag sound, no SAVE AS PRESET.** Backgrounds (1d) and the HOME bean pill are in since §14.
 * **ASK FIRST** is implemented; **APPLY ON TAP** is the default (stock parity).
 
 ### 13.3 Hardware verification plan (next machine session)
@@ -763,3 +766,81 @@ on a slot B boot, then in run.sh mode (stock SIGSTOPped). Steps V1–V14 of §9.
 
 Open questions carried: **R1** (key lookup on other firmware builds — two builds verified, both carry the same key),
 **R2** (do roaster and third-party tags use the same key — inferred, not yet shown), R3–R11 and H1–H9 as in §12.
+
+## 14. The bean on the machine: background, grind range, roast date (unreleased)
+
+Status: **implemented; on the reference machine (Gen 1) the owner confirmed writing a roast date to a tag, reading it back after CLEAR, and the
+UI (2026-12-02, HW8 without the phone dump). HW9–HW13 are still open.** User-facing description: [ui-guide.md §26](ui-guide.md#26-coffeesense-tags-unreleased).
+
+### 14.1 Why a tag can carry a roast date
+
+The CoffeeSense payload has 17 fields and none of them is a date. Sector 0 of the tag has two free data blocks:
+
+| Fact | Evidence |
+|---|---|
+| The stock UI reads blocks 4–29 only | §2.2 |
+| The CoffeeSense writer application writes sectors 1–15 only | Its tag codec (first sector 1, last sector 15) |
+| On a tag written with it, blocks 1 and 2 are 32 zero bytes, readable with key A `FFFFFFFFFFFF` | Dump of one tag, before and after writing a recipe |
+| Transport-configuration access bits let key A write data blocks | MIFARE Classic data sheet; **not** yet confirmed with the machine's reader |
+
+Tags of other origin may hold a MIFARE Application Directory (MAD) in blocks 1–2, or use another key there. Those are
+recognised and left alone.
+
+### 14.2 The record (block 1, 16 bytes; block 2 stays free)
+
+| Bytes | Content |
+|---|---|
+| 0–2 | `MK+` |
+| 3 | version, 1 |
+| 4–7 | CRC-32 of the 320 payload bytes (little-endian) — the `pid` the helper reports |
+| 8–9 | roast date as days since 2020-01-01 (little-endian), 0 = none |
+| 10–13 | reserved, 0 |
+| 14–15 | CRC_A of bytes 0–13 (little-endian) |
+
+It is plain data: no key, no encryption, no personal data. The payload CRC ties the date to the recipe: a tag that is
+rewritten with another coffee keeps block 1, but its date no longer counts. The version byte and the four reserved bytes
+are there for later per-tag settings (for example the owner's own grind size).
+
+### 14.3 When it is written
+
+* Only after **SAVE TO TAG** on the roast date wheels (**ONLY NOW** keeps the date on the machine, with the active bean). The UI stores the date in its own file first (`c.rd`, `c.uid` in the `[tag]`
+  block), then sends `roast <UID> <pid> <unix day>` to the helper. A tap alone never writes.
+* Only to the tag with exactly that UID **and** payload; the payload is read again in the same session.
+* Only when blocks 1 and 2 are both all zero, or block 1 already starts with `MK+`. Anything else → `err other`.
+* Block number 1 is a compile-time constant; sector trailers, block 0 and the recipe have no write path.
+* The block is read back and compared. A NAK → `err ro`; four failed tries → `err write` / `err auth`.
+* The command waits for its tag at most 60 s (`roast off`), and is dropped when the bean is left or replaced. Without a
+  tag write the date is kept on the machine and the UI says so (*ROAST DATE SAVED HERE, NOT ON TAG*).
+* A block write that is interrupted by pulling the tag away can leave block 1 damaged. The recipe is not affected. If the
+  first three bytes survived, the next SAVE repairs it; otherwise the block counts as foreign and the date stays on the
+  machine.
+
+Helper events: `tag` events carry `"ext":"blank|ours|other|none"` and, with a valid record for this payload, `"rd":<unix
+day>`; the outcome of a `roast` command is `{"ev":"wr","ok":1,"rd":…}` or `{"ev":"wr","ok":0,"err":"…"}`.
+
+### 14.4 The range is a rule of thumb
+
+The tag has one recommended grind size (`gs`; the writer application offers 1–30, the same scale as word 37). Around it the
+UI draws a small range that depends on the age of the beans (`bean_range`): centred on `gs` at day 14, about one size
+coarser when very fresh, about 2.5 finer from day 45, half-width 1 to 2 sizes; unknown age = `gs` ± 2. **These numbers are
+not calibrated** against extractions and the UI calls them a guide. Nothing is sent to the controller; the dial is
+mechanical and only read. Whether `gs` and word 37 really agree on a given machine is untested (HW10).
+
+### 14.5 Backgrounds (phase 1d)
+
+`bgn` → `/customer/imgs/nfc/<bgn>.png`, opened read-only at run time; the project ships none of them. The decoder accepts
+8-bit non-interlaced PNG from 64 to 1024 px and at most 2 MB; it was run over the 47 images of the writer application
+(480 or 481 px, RGBA) — on the reference machine the directory holds the same 47 names plus a blurred `_blu.png` of each, all sampled files 480 or
+481 px, 8-bit palette, and they decode. Bright pictures are
+darkened a little.
+
+### 14.6 Hardware checks (in addition to §13.3)
+
+| # | Check | Pass when |
+|---|---|---|
+| HW8 | Phone dump of an own, rewritable tag → SAVE a roast date → phone dump | Only block 1 differs, and equals §14.2 |
+| HW9 | The same tag under the stock UI, and opened in the CoffeeSense writer | Both read the recipe as before |
+| HW10 | A tag with a known `gs`: the stock UI's grinder recommendation vs. word 37 at that dial position | Same number |
+| HW11 | Pull the tag away during SAVE, several times; hold it again | Recipe intact; date written or *NOT ON TAG* |
+| HW12 | A tag with a MAD / another key in sector 0, and a write-protected tag | Not written; date kept on the machine |
+| HW13 | Several tags with different `bgn` | The picture the stock UI shows; HOME stays readable; no visible stall when it opens |

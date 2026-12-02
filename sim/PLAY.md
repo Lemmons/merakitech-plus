@@ -25,6 +25,7 @@ python3 sim/play.py --port 9000 --lang en          # another port + English UI l
 python3 sim/play.py --scenario steam_auto          # the scenario's config/sim as the starting point
 python3 sim/play.py --ack observed_v3              # ACK profile at start
 python3 sim/play.py --ui-bin /path/to/merakiplus_sim    # explicit UI binary
+python3 sim/play.py --nfc-images DIR               # bean pictures (PNG named 2.1.3 or 2.1.3.png; not in this repository)
 python3 sim/play.py --no-browser                   # do not open a browser
 python3 sim/play.py --keep                         # keep the sandbox on exit (troubleshooting)
 python3 sim/play.py --smoke --no-browser           # headless smoke test (see §7)
@@ -32,6 +33,13 @@ python3 sim/play.py --smoke --no-browser           # headless smoke test (see §
 
 Stop with **Ctrl-C** — it cleans up the pty, the touch FIFO, the ctrl sockets and the sandbox (except
 with `--keep`). Snapshot exports are always kept in `sim/reports/play-exports/`.
+
+### NFC tags and the grinder dial
+
+The card *NFC tag & grinder dial* has nine generated CoffeeSense tags (published TEST key) and the buttons **Tap (2 s)**,
+**Put on reader** and **Lift**. The UI runs the real helper against the chip model (`./build.sh host` builds it), so a roast
+date saved in the UI is written to the tag and is there on the next tap, until *Reset sandbox*. The slider is the grinder's
+measured grind size (word 37).
 
 ### What is started?
 

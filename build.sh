@@ -49,7 +49,7 @@ say "host: merakiplus_upd_test (TEST build for tests/test_ota_fetch.py + sim/: a
 zig cc -O2 $WERR $BEARSSL -DMERAKIPLUS_UPD_TEST -c src/merakiplus_upd.c -o build/merakiplus_upd_test.o
 zig cc -O2 $WERR $BEARSSL -DMERAKIPLUS_UPD_TEST -c src/merakiplus_upd_net.c -o build/merakiplus_upd_net_test.o
 zig cc -O2 $BEARSSL -o build/merakiplus_upd_test build/merakiplus_upd_test.o build/merakiplus_upd_net_test.o build/merakiplus_crypto_host.o $BEARSSL_SRC
-say "host: merakiplus_nfc_host + merakiplus_nfc_fake (the read-only CoffeeSense helper; _fake = TEST build against a chip model, tests/test_nfc.py)"
+say "host: merakiplus_nfc_host + merakiplus_nfc_fake (the CoffeeSense helper; _fake = TEST build against a chip model, tests/test_nfc.py)"
 zig cc -O2 $WERR -o build/merakiplus_nfc_host src/merakiplus_nfc.c
 zig cc -O2 $WERR -DMERAKIPLUS_NFC_FAKE -o build/merakiplus_nfc_fake src/merakiplus_nfc.c
 
@@ -65,7 +65,7 @@ if [ "$MODE" != host ]; then
   zig cc $ARM $WERR $BEARSSL -c src/merakiplus_upd.c -o build/merakiplus_upd_arm.o
   zig cc $ARM $WERR $BEARSSL -c src/merakiplus_upd_net.c -o build/merakiplus_upd_net_arm.o
   zig cc $ARM $BEARSSL -o build/merakiplus_upd build/merakiplus_upd_arm.o build/merakiplus_upd_net_arm.o build/merakiplus_crypto_arm.o $BEARSSL_SRC
-  say "device (ARMv7 static): merakiplus_nfc (read-only CoffeeSense tag reader, docs/nfc-plan.md — shipped in every release directory)"
+  say "device (ARMv7 static): merakiplus_nfc (CoffeeSense tag reader, docs/nfc-plan.md — shipped in every release directory)"
   zig cc $ARM $WERR -o build/merakiplus_nfc src/merakiplus_nfc.c
   say "device (ARMv7 static): switcher, tinj_hold, keyinj, tinj, fbpage, evprobe"
   zig cc $ARM $WERR -o build/switcher boot/switcher.c

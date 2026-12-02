@@ -17,7 +17,7 @@ not, on its own, something users install. What users install is a **signed relea
 
 Every change to `main` is a pull request. The required check is **`merge-gate`**
 ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)): the quick gate for every PR, plus the full E2E suite
-(English + Danish) when `src/`, `sim/`, `boot/`, `build.sh` or `ci.yml` change. `main` must be merged into the
+(English UI) when `src/`, `sim/`, `boot/`, `build.sh` or `ci.yml` change. `main` must be merged into the
 branch (or the branch rebased) whenever `main` has moved on — branch protection requires it to be up to date.
 
 A separate weekly workflow, [`live-canary.yml`](../.github/workflows/live-canary.yml), runs the on-device updater

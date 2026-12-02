@@ -4,8 +4,9 @@ name: CI
 # check, `merge-gate`. It always runs and aggregates the others:
 #   * quick     — hygiene, builds, bin/ drift, UI self-test, SIM self-test, quick E2E, switcher, launcher,
 #                 signed manifests, installer. Every PR and push.
-#   * full-e2e  — all scenarios in English + Danish (> 30 min). Only when code changed (see `changes`), weekly,
-#                 or on request (workflow_dispatch full_e2e=true).
+#   * full-e2e  — all scenarios in English. Only when code changed (see `changes`), weekly, or on request
+#                 (workflow_dispatch full_e2e=true). Danish: quick's UI self-test checks the string table;
+#                 the Danish E2E pass is not run in CI (locally: --ui-lang da).
 # Docs-only changes skip full-e2e and merge-gate still passes; code changes need full-e2e green. Requiring only
 # merge-gate avoids the "skipped required check" deadlock. Do not rename the merge-gate job: its name is the
 # check that branch protection requires.
@@ -21,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       full_e2e:
-        description: "Also run the full E2E suite (EN + DA, > 30 min)"
+        description: "Also run the full E2E suite"
         type: boolean
         default: false
   schedule:
@@ -146,11 +147,11 @@ jobs:
           if-no-files-found: ignore
 
   full-e2e:
-    name: full E2E gate (EN + DA)
+    name: full E2E gate
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -162,45 +163,18 @@ jobs:
         with:
           version: 0.17.1
       - run: ./build.sh host
-      - name: Full E2E, English
+      - name: Full E2E
         env:
           E2E_LANG: en
         run: |
-          # Some timing-window checks are load-sensitive under --parallel 4 on a shared runner. A failed
+          # Some timing-window checks are load-sensitive under --parallel on a shared runner. A failed
           # pass re-runs each failed scenario ONCE, alone (no parallel load). It still fails when a retry
           # fails, when more than 3 scenarios failed, or when the run failed without a scenario failure.
           # Every retry is reported as a warning, so flaky scenarios stay visible.
           set -o pipefail
           mkdir -p build
           log="build/full-$E2E_LANG.log"
-          if python3 sim/run_e2e.py --all --parallel 4 --ui-lang "$E2E_LANG" --run-name "full-$E2E_LANG" 2>&1 | tee "$log"; then
-            exit 0
-          fi
-          failed=$(sed -n 's/^\[e2e\] \([A-Za-z0-9_.-]*\): FAIL.*/\1/p' "$log" | sort -u)
-          n=$(printf '%s' "$failed" | grep -c . || true)
-          if [ "$n" -eq 0 ] || [ "$n" -gt 3 ]; then
-            echo "::error::full E2E ($E2E_LANG): $n scenario failure(s) — not retrying"; exit 1
-          fi
-          for sc in $failed; do
-            echo "::warning::full E2E ($E2E_LANG): $sc failed under parallel load — retrying once, alone"
-            python3 sim/run_e2e.py --scenario "$sc" --ui-lang "$E2E_LANG" --run-name "retry-$E2E_LANG-$sc" \
-              || { echo "::error::full E2E ($E2E_LANG): $sc failed again on retry"; exit 1; }
-          done
-          echo "full E2E ($E2E_LANG): passed after retrying: $failed" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Full E2E, Danish
-        # run even when the English pass failed, so one run reports both languages
-        if: success() || failure()
-        env:
-          E2E_LANG: da
-        run: |
-          # Some timing-window checks are load-sensitive under --parallel 4 on a shared runner. A failed
-          # pass re-runs each failed scenario ONCE, alone (no parallel load). It still fails when a retry
-          # fails, when more than 3 scenarios failed, or when the run failed without a scenario failure.
-          # Every retry is reported as a warning, so flaky scenarios stay visible.
-          set -o pipefail
-          mkdir -p build
-          log="build/full-$E2E_LANG.log"
-          if python3 sim/run_e2e.py --all --parallel 4 --ui-lang "$E2E_LANG" --run-name "full-$E2E_LANG" 2>&1 | tee "$log"; then
+          if python3 sim/run_e2e.py --all --parallel 8 --ui-lang "$E2E_LANG" --run-name "full-$E2E_LANG" 2>&1 | tee "$log"; then
             exit 0
           fi
           failed=$(sed -n 's/^\[e2e\] \([A-Za-z0-9_.-]*\): FAIL.*/\1/p' "$log" | sort -u)

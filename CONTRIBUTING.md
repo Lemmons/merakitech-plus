@@ -47,13 +47,14 @@ python3 tests/test_installer.py                           # install/revert/idemp
 python3 boot/test_switcher.py                             # the gesture switcher end-to-end (file mode)
 ```
 
-The **full** E2E suite (all scenarios, both languages, replay of recordings; > 30 min) is not needed per
-local iteration. CI runs it automatically on every pull request that changes code (see
-[How changes reach `main`](#how-changes-reach-main)), weekly, and on request (`workflow_dispatch`). To run it locally:
+The **full** E2E suite (all scenarios, replay of recordings; about 5 minutes with `--parallel 8`) is not
+needed per local iteration. CI runs it in English on every pull request that changes code (see
+[How changes reach `main`](#how-changes-reach-main)), weekly, and on request (`workflow_dispatch`). CI does
+not run the Danish pass — run it yourself when a change touches the Danish strings or layout. Locally:
 
 ```sh
-python3 sim/run_e2e.py --all --parallel 4
-python3 sim/run_e2e.py --all --parallel 4 --ui-lang da
+python3 sim/run_e2e.py --all --parallel 8
+python3 sim/run_e2e.py --all --parallel 8 --ui-lang da    # Danish UI (not part of CI)
 ```
 
 The UI's built-in self-test (layout, strings, frame policy, mutation probes) — requires the preview build:
@@ -97,7 +98,7 @@ passed ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 | Job | Runs for | What |
 |---|---|---|
 | `build + quick tests` | every PR and push | hygiene (vendor files, personal data, checksums), device + host builds, `bin/` drift check, UI self-test, simulator self-test, quick E2E, gesture switcher, launcher, signed manifests, installer/revert |
-| `full E2E gate (EN + DA)` | PRs that touch **code**: `src/`, `sim/`, `boot/`, `build.sh` or `ci.yml` | all E2E scenarios in English and Danish (> 30 min) |
+| `full E2E gate` | PRs that touch **code**: `src/`, `sim/`, `boot/`, `build.sh` or `ci.yml` | all E2E scenarios against the English UI |
 
 A docs-only PR therefore needs only the quick gate; a code PR also needs the full E2E suite to be green.
 A few timing-window checks are sensitive to load on the shared CI runner: a scenario that fails in the parallel

@@ -35,19 +35,17 @@ def fb2png(raw_bgra: bytes, path, w=W, h=H):
     need = w * h * 4
     if len(raw_bgra) < need:
         raise ValueError(f"fb buffer too short: {len(raw_bgra)} < {need}")
-    rgb = bytearray(w * h * 3)
-    for i in range(w * h):
-        b, g, r = raw_bgra[i * 4], raw_bgra[i * 4 + 1], raw_bgra[i * 4 + 2]
-        rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2] = r, g, b
     with open(path, "wb") as f:
-        f.write(rgb_to_png_bytes(w, h, bytes(rgb)))
+        f.write(rgb_to_png_bytes(w, h, bgra_to_rgb(raw_bgra, w, h)))
 
 
 def bgra_to_rgb(raw_bgra: bytes, w=W, h=H) -> bytes:
+    # extended slices copy a whole colour plane at C speed (a per-pixel Python loop took ~30 ms per frame)
+    n = w * h * 4
     rgb = bytearray(w * h * 3)
-    for i in range(w * h):
-        b, g, r = raw_bgra[i * 4], raw_bgra[i * 4 + 1], raw_bgra[i * 4 + 2]
-        rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2] = r, g, b
+    rgb[0::3] = raw_bgra[2:n:4]
+    rgb[1::3] = raw_bgra[1:n:4]
+    rgb[2::3] = raw_bgra[0:n:4]
     return bytes(rgb)
 
 

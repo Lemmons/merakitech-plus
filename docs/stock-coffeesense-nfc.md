@@ -167,7 +167,7 @@ recommendation. [Original firmware analysis](nfc-plan.md#24-stock-ui-flow-on-tap
 |---|---|
 | MIFARE Classic 1K | 16 sectors of four 16-byte blocks. The last block of each sector is its trailer. |
 | `.mct` representation | `+Sector: N` followed by four lines of 32 hex characters each. A full dump has 16 headers and 64 block lines. |
-| Sector 0 | Reserved from the payload. Blocks 1 and 2 are unused by the stock UI and by the CoffeeSense writer; Meraki+ can keep a roast date record in block 1 ([nfc-plan.md §14](nfc-plan.md#14-the-bean-on-the-machine-background-grind-range-roast-date-unreleased)). Current Dial-In code uses a non-zero manufacturer-block template. One older Dial-In export has a zero-filled block 0. Leave sector 0 of the target tag as it is. |
+| Sector 0 | Reserved from the payload. Blocks 1 and 2 are unused by the stock UI and by the CoffeeSense writer; Meraki+ can keep a roast date record in block 1 ([nfc-plan.md §14](nfc-plan.md#14-the-bean-on-the-machine-background-grind-range-roast-date-v626)). Current Dial-In code uses a non-zero manufacturer-block template. One older Dial-In export has a zero-filled block 0. Leave sector 0 of the target tag as it is. |
 | Payload blocks read by stock | Absolute blocks `4–6, 8–10, 12–14, 16–18, 20–22, 24–26, 28–29`. Block 30 is outside the read window even though it is a data block in sector 7. |
 | Padding in data blocks | The inspected dumps have zero-filled bytes in the payload area after the Base64 text. For inspection, concatenate data blocks in order and trim trailing NUL bytes before decoding Base64. A partially filled final block is normal. This padding is separate from PKCS#7 inside the ciphertext. |
 
@@ -183,7 +183,7 @@ and 240 bytes of JSON produced 344 Base64 bytes. A saved Paperbunker export also
 Its payload extends into block 30 and later, past the read window of the analysed firmware.
 Note for readers of the window: a 240-byte JSON encrypts to 256 bytes, and the 16th block is pure PKCS#7 padding.
 The 320 Base64 characters in the window are exactly the first 240 ciphertext bytes, so such a payload still decodes when
-padding is not checked (stock does not check it; Meraki+'s reader behaves the same, [nfc-plan.md §13](nfc-plan.md#13-implementation-status-unreleased)).
+padding is not checked (stock does not check it; Meraki+'s reader behaves the same, [nfc-plan.md §13](nfc-plan.md#13-implementation-status-v626)).
 
 ### Generate an MCT file and write it to an existing tag
 

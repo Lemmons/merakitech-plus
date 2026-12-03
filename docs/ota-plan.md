@@ -7,7 +7,7 @@ update + trial rollback 2026-11-23; **v6.25 signed install + pre-Wi-Fi crash fal
 2026-11-26** — see "Hardware results" under phase 1b); **phase 2 implemented 2026-11-23** (signed release manifests,
 offline Ed25519 key, v6.23 is the first signed release — see [Phase 2 — implemented](#phase-2--implemented-2026-11-23)
 and [signing.md](signing.md)).
-**Phase 3 implemented 2026-11-26, released with v6.26, not yet hardware-verified** (on-device HTTPS check + fetch with
+**Phase 3 implemented 2026-11-26, released with v6.26, tested on a machine by the maintainer** (on-device HTTPS check + fetch with
 consent, SYSTEM › UPDATES — see [Phase 3 — implemented](#phase-3--implemented-2026-11-26)). Phase 4 (automation) is
 a plan, not implemented. It builds on the vendor A/B mechanism described in
 [boot.md](boot.md) and refines its §7 (vendor OTA interaction).
@@ -751,7 +751,7 @@ Deviations from the plan text above, all deliberate:
 ### Phase 3 — implemented (2026-11-26)
 
 **Released with v6.26** (CHANGELOG [6.26], *Updates on the machine (OTA phase 3)*),
-**not yet verified on a machine**. `merakiplus_upd` ships from now on (bin/, release asset, installed into every
+**tested on a machine by the maintainer** (reported 2026-12-03). `merakiplus_upd` ships from now on (bin/, release asset, installed into every
 release directory).
 
 | Item | Implementation |

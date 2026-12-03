@@ -26,9 +26,8 @@
 Against the last development build below (`89f59e8d…`) the source differs only in the version string and comments. `merakiplus_upd`
 (`36f3df75…`) and `merakiplus_nfc` (`e342db1e…`) ship for the first time, unchanged from the development builds.
 `merakiplus_boot`, `merakiplus_snd`, `switcher`, `tinj_hold`, `keyinj`, `grab_shim.so` and `audio/` are byte-identical to v6.25.
-**The v6.26 build itself has not run on a machine.** What was verified on a Gen 1 machine, and with which build, is in the next
-entry; SYSTEM › UPDATES, the persistent results and the rest of the CoffeeSense hardware plan are not yet verified on a machine.
-The four entries below record the development builds on the way from v6.25.
+**Tested on a machine by the maintainer** (reported 2026-12-03; results per hardware plan item are not recorded here).
+The four entries below record the development builds on the way from v6.25, with their status at the time.
 
 **v6.26 development — the bean: background, grind range, roast date (no version bump; built with the V6.25 string):** `merakiplus`
 (`89f59e8d…`), `merakiplus_nfc` (`e342db1e…`), `merakiplus_sim_arm` and the two host SIM builds rebuilt with the official

@@ -1,6 +1,6 @@
 # NFC — reverse findings and read-first plan
 
-Status: **phase 1 core implemented (v6.26; on a Gen 1 machine so far only the roast date round trip is confirmed, §14)** — the `merakiplus_nfc` helper (1b) and
+Status: **phase 1 core implemented (v6.26; tested on a machine by the maintainer, results per item of §13.3 / §14.6 not recorded)** — the `merakiplus_nfc` helper (1b) and
 the apply / bean card / DIAGNOSTICS (1c); what exactly is in, what is deferred and the hardware test plan are in
 [§13](#13-implementation-status-v626). The rest of this document is the design it follows. The tag format is documented in
 [stock-coffeesense-nfc.md](stock-coffeesense-nfc.md); the preset model, the settings overlay and the file format are in
@@ -770,7 +770,7 @@ Open questions carried: **R1** (key lookup on other firmware builds — two buil
 ## 14. The bean on the machine: background, grind range, roast date (v6.26)
 
 Status: **implemented; on the reference machine (Gen 1) the owner confirmed writing a roast date to a tag, reading it back after CLEAR, and the
-UI (2026-12-02, HW8 without the phone dump). HW9–HW13 are still open.** User-facing description: [ui-guide.md §26](ui-guide.md#26-coffeesense-tags-v626).
+UI (2026-12-02, HW8 without the phone dump). The maintainer reported the release as tested on a machine on 2026-12-03; results for HW9–HW13 are not recorded one by one.** User-facing description: [ui-guide.md §26](ui-guide.md#26-coffeesense-tags-v626).
 
 ### 14.1 Why a tag can carry a roast date
 

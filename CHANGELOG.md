@@ -5,10 +5,8 @@ All notable changes to Meraki+. Details (with evidence, frames and test figures)
 
 ## [6.26] — 2026-12-03
 **Results that stay, CoffeeSense tags with the bean on HOME, and updates from the machine's own screen.**
-**Hardware status:** on a Gen 1 machine a development build from before the last background change (version string
-still 6.25) was installed as a trial and became healthy, and a roast date was written to a tag and read back (2026-12-02).
-**Not yet verified on a machine:** SYSTEM › UPDATES, the persistent results and the rest of the CoffeeSense hardware plan
-([docs/nfc-plan.md](docs/nfc-plan.md) §13.3, §14.6). No Gen 2 result is recorded.
+**Hardware status:** tested on a machine by the maintainer (reported 2026-12-03). Individual results of the hardware plans
+([docs/nfc-plan.md](docs/nfc-plan.md) §13.3, §14.6; [docs/ota-plan.md](docs/ota-plan.md) phase 3) are not recorded here.
 ### On the machine
 - Results stay until you close them
 - Tap a CoffeeSense tag: recipe set
@@ -17,8 +15,7 @@ still 6.25) was installed as a trial and became healthy, and a roast date was wr
 
 ### The bean: background, grind range, roast date
 **A tapped CoffeeSense bean now lives on HOME: its picture, its name, a way out, and a card that helps set the grinder for
-its age.** Writing a roast date to a tag and reading it back is confirmed on a Gen 1 machine (2026-12-02). That test
-ran the build before the last background change; the lighter background is not yet verified on a machine.
+its age.** Writing a roast date to a tag and reading it back is confirmed on a Gen 1 machine (2026-12-02).
 Details: [docs/ui-guide.md](docs/ui-guide.md) §26 and
 [docs/nfc-plan.md](docs/nfc-plan.md) §14.
 #### Added
@@ -47,8 +44,8 @@ Details: [docs/ui-guide.md](docs/ui-guide.md) §26 and
 
 ### CoffeeSense tags
 **Tap an existing CoffeeSense tag: its recipe is set and its bean card appears — like the original UI, with no key
-material in this repository. The recipe on a tag is never changed.** On a machine so far only the roast date round trip
-(above) is confirmed; the rest of the hardware plan is open. Details: [docs/nfc-plan.md](docs/nfc-plan.md)
+material in this repository. The recipe on a tag is never changed.** Tested on a machine by the
+maintainer. Details: [docs/nfc-plan.md](docs/nfc-plan.md)
 (§13 — what is implemented, the hardware test plan) and [docs/ui-guide.md](docs/ui-guide.md) §26.
 #### Added
 - **`merakiplus_nfc`** (new helper, static ARMv7, shipped in every release directory): reads MIFARE Classic 1K tags on
@@ -85,7 +82,7 @@ material in this repository. The recipe on a tag is never changed.** On a machin
 
 ### Updates on the machine (OTA phase 3)
 **Updates from the machine's own screen: SYSTEM › UPDATES (opt-in, default off, signed releases only).**
-Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Phase 3 — implemented).
+Tested on a machine by the maintainer. Details: [docs/ota-plan.md](docs/ota-plan.md) (Phase 3 — implemented).
 #### Added
 - **SYSTEM › UPDATES** (row below DIAGNOSTICS): CHECK NOW asks GitHub for the newest signed release (manifest +
   signature + these notes only, nothing on flash); the install view shows the notes and offers AT NEXT START (the
@@ -112,7 +109,7 @@ Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Ph
 
 ### Persistent result (issue #15)
 **The result of every activity (grind, brew, hot water, steam) stays on the screen until you close it.** Display only:
-no UART frame, frame-policy rule, guard or config write changed. Not yet verified on a machine. Details:
+no UART frame, frame-policy rule, guard or config write changed. Tested on a machine by the maintainer. Details:
 [docs/ui-guide.md](docs/ui-guide.md) §24.
 #### Changed
 - **The DONE view after a shot is now a frozen, persistent shot result** on HOME: chip *DONE · 16:34* /
@@ -144,8 +141,7 @@ no UART frame, frame-policy rule, guard or config write changed. Not yet verifie
   grind timeout). Scenarios: persistent 31, steam_line 23, water_line 26, dismiss 18, next_clears 26, grind 32, water
   29, steam_alone 27 checks; full E2E **62/62 EN and 62/62 DA** locally (no retries), quick 5/5; `sim/selftest.py`
   204/0; switcher, launcher, `test_upd` 145/145, installer all pass; hygiene + bin/ drift OK (official zig 0.17.1;
-  only `merakiplus`, `merakiplus_sim_arm` and the two host SIMs changed, version string then still 6.25). Not yet verified
-  on a machine.
+  only `merakiplus`, `merakiplus_sim_arm` and the two host SIMs changed, version string then still 6.25).
 
 ### Verification of the release build
 - UI self-test **689 / 0** EN and DA, quick E2E 5/5, `sim/selftest.py` 208/0, `test_nfc.py` 206/206, `test_ota_fetch.py` 80/80,

@@ -53,7 +53,8 @@ always the largest:
 
 | Phase | Hero | Gauge | Stats |
 |---|---|---|---|
-| READY / HEATING UP / ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line *TARGET 87.0°* | 20–120 °C, marker = brew setpoint | group (42), steam (47), weight (39) |
+| READY / HEATING UP | **the clock** (unreleased; 12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 87.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 87.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE* | **none** (§27) | group (42), brew boiler (40), steam (47) — unreleased; before: group, steam, weight (39) |
+| ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line = the state / error | **none** (unreleased: the gauge is shown only while something runs; at rest the icons' readiness rings carry the boiler state, §27) | group (42), brew boiler (40), steam (47) — unreleased; before: group, steam, weight (39) |
 | GRINDING | dose weight (word 38) | weight / target, marker = target | time, current (58), grinder step (37) |
 | PRE-INFUSION / EXTRACTION | weight in the cup (word 39), label *IN THE CUP*, sub-line *STOPS AT 36.0 G* (v6.17: the target is stated once) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | time, ≈bar, flow (52) |
 | HOT WATER | weight (39) | weight / target | time, flow, boiler |
@@ -76,7 +77,7 @@ caveats: [calibration.md §16](calibration.md#16-pressure-estimate-v610). (Up to
 
 | Element | Zone | Gesture |
 |---|---|---|
-| GRIND / BREW / WATER / STEAM (HOME, idle) | circles r=30 around (150 / 210 / 270 / 330, 372); the target text is at y 405 | **tap** = open the feature's page · **hold ≥ 650 ms** = start (a ring fills around the icon) |
+| GRIND / BREW / WATER / STEAM (HOME, idle) | circles r=30 around (150 / 210 / 270 / 330, 372); the target text is at y 405 | **tap** = open the feature's page · **hold ≥ 650 ms** = start (no hold ring — the finger covers it; the screen switches to STOP when the start is accepted). Blocked while that feature's boiler heats (§27) |
 | ✕ on the shot / steam result (HOME, §24) | circle r=22 (44 px) around the ✕ right of the chip, y = 90 | tap = dismiss → the live HOME |
 | STOP (HOME, while something runs) | one button: 124..356 × 342..402 (232 × 60 px; pill 216 × 54) · two buttons (main activity + latched steam): 80..240 and 240..400 × 342..402 (pills 152 × 54) | tap |
 | Gear (HOME) | 208..271 × 426..471 (64 × 46 px) | tap = SYSTEM (no frame) |
@@ -85,7 +86,7 @@ caveats: [calibration.md §16](calibration.md#16-pressure-estimate-v610). (Up to
 | **Page header** (every page but HOME) | 160..319 × 14..79 (160 × 66 px: chevron + title) | tap = back · pull down ≥ 70 px = back |
 | Swipe right (every page and editor but HOME) | anywhere, not started on −/+; ≥ 60 px, started horizontally (axis lock in the first 14 px), ≤ ~30° skew | back. A swipe left does nothing; HOME reacts to no swipe |
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
-| HOLD TO START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **hold ≥ 650 ms** = start (the pill fills, the UI returns to HOME) · a short tap = toast *KEEP HOLDING TO START* or the reason it is blocked |
+| HOLD TO START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **hold ≥ 650 ms** = start (the UI returns to HOME; the pill does not fill) · a short tap = toast *KEEP HOLDING TO START* or the reason it is blocked · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
 | BOOT UI / SWITCH TO ORIGINAL NOW | the first two rows of SYSTEM › STOCK UI | tap opens the system action |
 | DIAGNOSTICS | the whole field y 86..394; the GRAPH pill 90..390 × 44 px high | vertical drag scrolls; tap on the pill = smooth / raw |
 | Close chevron (detail + system view) | 196..283 × 34..79 (88 × 46 px) | tap = CANCEL / BACK |
@@ -558,3 +559,50 @@ handling: [nfc-plan.md](nfc-plan.md) §5, §6 and §13.
 * **DIAGNOSTICS › NFC · COFFEESENSE:** the reader (*READY · 0x92*, *NO READER*, *GPIO0 OFF*, *STOCK UI ACTIVE*), the tag
   key's source and state (*STOCK · FOUND*, *… · OK* after the first good tag — never the key itself), the last tag,
   counters and the active recipe. Previews 141–146.
+
+## 27. Boiler readiness (unreleased)
+
+Each start that needs a boiler waits for it — the owner's call; the stock UI only reports readiness:
+
+| Button | Boiler | Ready when (stock parity) |
+|---|---|---|
+| GRIND | none | always |
+| BREW, WATER | brew boiler (word 40) | word 40 ≥ BREW TEMP (word 11) − 2.0 °C — the same test that turns the chip from *HEATING UP* to *READY* |
+| STEAM | steam boiler (word 47) | the controller's steam heat stage word 63 = 100 (steam boiler ≥ steam target − 10 °C; target by STEAM LEVEL 120/125/130/135 °C) |
+
+**HOME at rest.** The gauge is gone: no arc, no marker. Each icon has a ring on its edge (r 23–26 px — 7 px clear of the
+text under it and 8 px of its neighbour). Ready: the ring is full in the feature's colour and the icon's target is underneath —
+GRIND, which needs no boiler, always shows it full. While a start is blocked for another reason (e.g. the wand is steaming) the
+full rings are dimmed.
+Heating: an amber arc clockwise from 12 o'clock, (boiler − 20 °C) / (ready point − 20 °C), the icon and its target dimmed —
+each boiler temperature is shown once, in the stats. The hint line *HOLD = START · TAP = SETTINGS* is gone; the chart field still shows an
+error, offline or config reason.
+
+**Why the boiler reads ~99.5 °C at BREW TEMP 87.0 °C.** The controller heats the brew boiler to word 11 + 12.5 °C (the offset it
+picks for the build string Meraki+ reports, [water-dosing-compat.md §1.5](water-dosing-compat.md)): the water loses about that much
+on its way to the group. The sub-line says it: *HEATING TO 99.5° · BREWS AT 87.0°* while heating, *BREWS AT 87.0°* once ready.
+The machine is ready at 85.0 °C, like stock — it keeps heating after that.
+
+**READY and HEATING UP = a standby face.** The hero is the clock with the date above it (the small clock at the top steps aside;
+12-hour format adds *A.M.*/*P.M.*); without a set clock the wordmark. The chip and sub-line carry the state, the rings the progress,
+so the face keeps its layout when the boiler gets ready. Asleep, error, missing bean container and offline keep the boiler temperature.
+
+**Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): ≥ 2.0 g for 0.4 s → the hero
+is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen; < 1.0 g for 1.5 s → back to the clock. A
+short bump does not switch. A shot's result still has priority; dismissing it with the cup on the scale shows the cup's weight.
+The stats under it are the three temperatures at rest: GROUP · BREW (brew boiler) · STEAM — WEIGHT is gone (the weight is the
+hero during a brew, grind and hot water).
+
+**No chart at rest.** The chart field between the sub-line and the stats is empty at rest: no dashed baseline and no ticks for
+the controller's maintenance pulses. It still carries an error / offline / config hint or the planned pre-heat, and the chart
+comes back while something runs (and for 40 s after a brew or hot water, when the result has been dismissed).
+
+**Blocked start.** A hold on BREW, WATER or STEAM (or on HOLD TO START, or HOLD·STEAM during a brew) while its boiler heats sends
+nothing and shows *BREW BOILER HEATING* / *STEAM BOILER HEATING* (*BRYGKEDLEN VARMER OP* / *DAMPKEDLEN VARMER OP*). On the feature
+page the live line keeps its temperatures, in amber, and HOLD TO START is an amber bar that fills with the boiler (*HEATING · 63 %*).
+
+**No hold progress.** The ring that filled around a held icon, and the fill of HOLD TO START / HOLD·STEAM, are gone — the finger
+covers them. The sub-line still says what a hold will do (*HOLD · BREW 36.0 G*); the switch to the STOP button confirms the start.
+
+The gauge is unchanged while something runs (pressure during a brew, weight / target during grind and water, milk temperature
+during steam) and on the persistent result.

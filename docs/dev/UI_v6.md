@@ -113,7 +113,8 @@ always the largest:
 
 | Phase | Hero | Gauge | Stats |
 |---|---|---|---|
-| READY / HEATING UP / ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line *TARGET 87.0°* | 20–120 °C, marker = brew setpoint | group (42), steam (47), weight (39) |
+| READY / HEATING UP | **the clock** (unreleased; 12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 87.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 87.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE* | **none** (§27) | group (42), brew boiler (40), steam (47) — unreleased; before: group, steam, weight (39) |
+| ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line = the state / error | **none** (unreleased: the gauge is shown only while something runs; at rest the icons' readiness rings carry the boiler state, §27) | group (42), brew boiler (40), steam (47) — unreleased; before: group, steam, weight (39) |
 | GRINDING | dose weight (word 38) | weight / target, marker = target | time, current (58), grinder step (37) |
 | PRE-INFUSION / EXTRACTION | weight in the cup (word 39), label *IN THE CUP*, sub-line *STOPS AT 36.0 G* (v6.17: the target is stated once) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | time, ≈bar, flow (52) |
 | HOT WATER | weight (39) | weight / target | time, flow, boiler |
@@ -132,7 +133,7 @@ caveats: [§16](#16-pressure-estimate-v610). (Up to and including v6.9:
 
 | Element | Zone | Gesture |
 |---|---|---|
-| GRIND / BREW / WATER / STEAM (HOME, idle) | circles r=30 around (150 / 210 / 270 / 330, 372); the target text is at y 405 | **tap** = open the feature's page · **hold ≥ 650 ms** = start (a ring fills around the icon) |
+| GRIND / BREW / WATER / STEAM (HOME, idle) | circles r=30 around (150 / 210 / 270 / 330, 372); the target text is at y 405 | **tap** = open the feature's page · **hold ≥ 650 ms** = start (no hold ring — the finger covers it; the screen switches to STOP when the start is accepted). Blocked while that feature's boiler heats (§27) |
 | STOP (HOME, while something runs) | one button: 124..356 × 342..402 (232 × 60 px; pill 216 × 54) · two buttons (main activity + latched steam): 80..240 and 240..400 × 342..402 (pills 152 × 54) | tap |
 | Gear (HOME) | 208..271 × 426..471 (64 × 46 px) | tap = SYSTEM (no frame) |
 | Error / offline hint (HOME, only in those two states) | 88..392 × 236..294 | tap = DIAGNOSTICS |
@@ -140,7 +141,7 @@ caveats: [§16](#16-pressure-estimate-v610). (Up to and including v6.9:
 | **Page header** (every page but HOME) | 160..319 × 14..79 (160 × 66 px: chevron + title) | tap = back · pull down ≥ 70 px = back |
 | Swipe right (every page and editor but HOME) | anywhere, not started on −/+; ≥ 60 px, started horizontally (axis lock in the first 14 px), ≤ ~30° skew | back. A swipe left does nothing; HOME reacts to no swipe |
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
-| HOLD TO START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **hold ≥ 650 ms** = start (the pill fills, the UI returns to HOME) · a short tap = toast *KEEP HOLDING TO START* or the reason it is blocked |
+| HOLD TO START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **hold ≥ 650 ms** = start (the UI returns to HOME; the pill does not fill) · a short tap = toast *KEEP HOLDING TO START* or the reason it is blocked · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
 | BOOT UI / SWITCH TO ORIGINAL NOW | the first two rows of SYSTEM › STOCK UI | tap opens the system action |
 | DIAGNOSTICS | the whole field y 86..394; the GRAPH pill 90..390 × 44 px high | vertical drag scrolls; tap on the pill = smooth / raw |
 | Close chevron (detail + system view) | 196..283 × 34..79 (88 × 46 px) | tap = CANCEL / BACK |
@@ -2843,6 +2844,8 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | `TX_G_NOCFG` | toast | `CONFIG MISSING · START BLOCKED` | `CONFIG MANGLER · START SPÆRRET` |
 | `TX_G_OOR` | toast | `CONFIG OUT OF SPEC · FIX FIRST` | `CONFIG UDEN FOR SPEC · RET FØRST` |
 | `TX_G_GRINDTIME` | toast | `GRIND = TIME · USE STOCK UI` | `KVÆRN = TID · BRUG STOCK-UI` |
+| `TX_G_HEAT_BREW` | toast | `BREW BOILER HEATING` | `BRYGKEDLEN VARMER OP` |
+| `TX_G_HEAT_STEAM` | toast | `STEAM BOILER HEATING` | `DAMPKEDLEN VARMER OP` |
 | `TX_T_POLICY` | toast | `BLOCKED BY A SAFETY RULE` | `SPÆRRET AF EN SIKKERHEDSREGEL` |
 | `TX_T_QFULL` | toast | `BUSY · TRY AGAIN` | `OPTAGET · PRØV IGEN` |
 | `TX_T_RANGE` | toast | `OUT OF RANGE` | `UDEN FOR GRÆNSER` |
@@ -2894,6 +2897,8 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | `TX_H_MILK` | home-label | `MILK` | `MÆLK` |
 | `TX_H_MILK_PROBE` | home-label | `MILK PROBE` | `MÆLKEPROBE` |
 | `TX_H_BOILER` | home-label | `BREW BOILER` | `BRYGKEDEL` |
+| `TX_H_DATE` | home-label | `%s %d %s` | `%s %d. %s` |
+| `TX_H_SCALE` | home-label | `ON THE SCALE` | `PÅ VÆGTEN` |
 | `TX_H_CRC` | - | `CRC %u` | `CRC %u` |
 | `TX_H_DONE_IN` | home-sub | `DONE IN %s` | `FÆRDIG PÅ %s` |
 | `TX_H_AUTOSTOP_G` | home-sub | `STOPS AT %s G` | `STOPPER VED %s G` |
@@ -2904,8 +2909,8 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | `TX_H_DONE_RATIO` | home-sub | `DONE IN %s · 1:%s` | `FÆRDIG PÅ %s · 1:%s` |
 | `TX_H_NORESP` | home-sub | `NO CONNECTION TO THE MACHINE` | `INGEN FORBINDELSE TIL MASKINEN` |
 | `TX_H_WAKING` | home-sub | `WAKING UP…` | `VÅGNER…` |
-| `TX_H_HEATING_TO` | home-sub | `HEATING TO %s°` | `PÅ VEJ MOD %s°` |
-| `TX_H_SET_TO` | home-sub | `TARGET %s°` | `MÅL %s°` |
+| `TX_H_HEATING_TO` | home-sub | `HEATING TO %s° · BREWS AT %s°` | `PÅ VEJ MOD %s° · BRYG VED %s°` |
+| `TX_H_SET_TO` | home-sub | `BREWS AT %s°` | `BRYGGER VED %s°` |
 | `TX_H_STARTING` | home-sub | `STARTING %s…` | `STARTER %s…` |
 | `TX_H_HOLD_GRIND` | home-sub | `HOLD · GRIND %s G` | `HOLD · KVÆRN %s G` |
 | `TX_H_HOLD_BREW` | home-sub | `HOLD · BREW %s G` | `HOLD · BRYG %s G` |
@@ -2919,6 +2924,7 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | `TX_ST_CURRENT` | - | `CURRENT` | `STRØM` |
 | `TX_ST_GRINDSTEP` | - | `SIZE` | `GRAD` |
 | `TX_ST_BOILER` | - | `BOILER` | `KEDEL` |
+| `TX_ST_BREWBOILER` | - | `BREW` | `BRYG` |
 | `TX_ST_STEAMBOILER` | - | `STEAM` | `DAMP` |
 | `TX_ST_LEVEL` | - | `LEVEL` | `NIVEAU` |
 | `TX_ST_DOSE` | - | `DOSE` | `DOSIS` |
@@ -2929,7 +2935,6 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | `TX_ST_GROUP` | - | `GROUP` | `GRUPPE` |
 | `TX_ST_WEIGHT` | - | `WEIGHT` | `VÆGT` |
 | `TX_ST_MILK` | - | `MILK` | `MÆLK` |
-| `TX_C_HINT` | - | `HOLD = START · TAP = SETTINGS` | `HOLD = START · TRYK = INDSTIL` |
 | `TX_C_PREHEAT` | - | `{icon11} PRE-HEAT · %s %s` | `{icon11} FORVARMNING · %s %s` |
 | `TX_C_ERRCODE` | - | `CODE %s · TAP FOR DETAILS` | `KODE %s · TRYK FOR DETALJER` |
 | `TX_C_DIAGREF` | - | `TAP FOR DETAILS` | `TRYK FOR DETALJER` |
@@ -2948,6 +2953,7 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | id | class | EN | DA |
 |---|---|---|---|
 | `TX_B_START` | - | `HOLD TO START` | `HOLD FOR START` |
+| `TX_B_HEATING` | - | `HEATING · %d %%` | `VARMER · %d %%` |
 | `TX_B_HOLD_STEAM` | - | `HOLD·STEAM` | `HOLD·DAMP` |
 | `TX_B_BACK` | button | `BACK` | `TILBAGE` |
 | `TX_B_CANCEL` | button | `CANCEL` | `ANNULLER` |
@@ -3379,6 +3385,18 @@ separate helper `merakiplus_nfc` (src/merakiplus_nfc.c); this process only sees 
 | `TX_WD_THU` | - | `THU` | `TOR` |
 | `TX_WD_FRI` | - | `FRI` | `FRE` |
 | `TX_WD_SAT` | - | `SAT` | `LØR` |
+| `TX_MO_JAN` | - | `JAN` | `JAN` |
+| `TX_MO_FEB` | - | `FEB` | `FEB` |
+| `TX_MO_MAR` | - | `MAR` | `MAR` |
+| `TX_MO_APR` | - | `APR` | `APR` |
+| `TX_MO_MAY` | - | `MAY` | `MAJ` |
+| `TX_MO_JUN` | - | `JUN` | `JUN` |
+| `TX_MO_JUL` | - | `JUL` | `JUL` |
+| `TX_MO_AUG` | - | `AUG` | `AUG` |
+| `TX_MO_SEP` | - | `SEP` | `SEP` |
+| `TX_MO_OCT` | - | `OCT` | `OKT` |
+| `TX_MO_NOV` | - | `NOV` | `NOV` |
+| `TX_MO_DEC` | - | `DEC` | `DEC` |
 
 **DIAGNOSTICS (labels, values, full-width lines, ABOUT block)**
 

@@ -138,7 +138,8 @@ curl -s -XPOST localhost:8765/api/reset                     # fresh sandbox
 ```
 
 Others: `/api/garbage`, `/api/link {state:silent|up|closed}`, `/api/wand {on}`,
-`/api/require_wand {value}`, `/api/boilers {e,s,e_rate,s_rate,model}` (v6.18), `/api/boot_flag {value}`, `/api/runtime_switch`, `/api/page {name}`,
+`/api/require_wand {value}`, `/api/boilers {e,s,e_rate,s_rate,model}` (v6.18), `/api/scale {g}` (word 39 at rest: the
+rest face's scale weight; buttons *Cup on scale* / *Empty scale*), `/api/boot_flag {value}`, `/api/runtime_switch`, `/api/page {name}`,
 `/api/stock_lang {value}`, `/api/config {field,value,reload}`, `/api/layout` (the real touch targets
 in the current view), `/api/scenarios`, `/exports/<file>` (snapshot files).
 

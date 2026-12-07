@@ -118,6 +118,9 @@ available to go back to.
 
 - **Touch-first design for the round display** — built for the 480×480 circle: large gauge, large
   numbers, hold-to-start (650 ms) on GRIND / BREW / WATER / STEAM, so nothing starts by accident.
+- **Boiler readiness** — a ring around BREW, WATER and STEAM fills as their boiler heats; a start waits
+  until that boiler is ready (the same ready point as the stock UI), and the screen says what the
+  coffee gets (*BREWS AT 87.0°*) while the boiler itself runs ~12.5 °C hotter.
 - **Settings parity with the stock UI** — brew temperature, pre-infusion, auto weight, steam, hot
   water, brightness, sound, language, time and more (24 config rows on 3 pages, plus Meraki+'s own UI language, pre-heat and auto-off rows), with the same limits
   as stock, saved in the stock format (so the stock UI reads them afterwards) and with a backup

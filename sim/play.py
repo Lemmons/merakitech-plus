@@ -854,6 +854,10 @@ class Handler(BaseHTTPRequestHandler):
             if b.get("model") is False:
                 ev["model"] = False
             return play._sim_call({"cmd": "inject", "event": ev})
+        if path == "/api/scale":
+            # something on the brew scale at rest (word 39, 0.1 g): HOME's rest face shows its weight
+            g = float(b.get("g", 0))
+            return play._sim_call({"cmd": "inject", "event": {"type": "set_reg", "word": 39, "value": int(round(g * 10)) & 0xFFFF}})
         if path == "/api/ack":
             return play._sim_call({"cmd": "ack_profile", "profile": b.get("profile", "normal")})
         if path == "/api/speed":

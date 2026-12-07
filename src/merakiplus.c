@@ -1434,6 +1434,8 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_G_NOCFG, KT, "CONFIG MISSING · START BLOCKED", "CONFIG MANGLER · START SPÆRRET") \
  X(TX_G_OOR, KT, "CONFIG OUT OF SPEC · FIX FIRST", "CONFIG UDEN FOR SPEC · RET FØRST") \
  X(TX_G_GRINDTIME, KT, "GRIND = TIME · USE STOCK UI", "KVÆRN = TID · BRUG STOCK-UI") \
+ X(TX_G_HEAT_BREW, KT, "BREW BOILER HEATING", "BRYGKEDLEN VARMER OP") \
+ X(TX_G_HEAT_STEAM, KT, "STEAM BOILER HEATING", "DAMPKEDLEN VARMER OP") \
  X(TX_T_POLICY, KT, "BLOCKED BY A SAFETY RULE", "SPÆRRET AF EN SIKKERHEDSREGEL") \
  X(TX_T_QFULL, KT, "BUSY · TRY AGAIN", "OPTAGET · PRØV IGEN") \
  X(TX_T_RANGE, KT, "OUT OF RANGE", "UDEN FOR GRÆNSER") \
@@ -1490,8 +1492,8 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_DONE_RATIO, KSUB, "DONE IN %s · 1:%s", "FÆRDIG PÅ %s · 1:%s") \
  X(TX_H_NORESP, KSUB, "NO CONNECTION TO THE MACHINE", "INGEN FORBINDELSE TIL MASKINEN") \
  X(TX_H_WAKING, KSUB, "WAKING UP…", "VÅGNER…") \
- X(TX_H_HEATING_TO, KSUB, "HEATING TO %s°", "PÅ VEJ MOD %s°") \
- X(TX_H_SET_TO, KSUB, "TARGET %s°", "MÅL %s°") \
+ X(TX_H_HEATING_TO, KSUB, "HEATING TO %s° · BREWS AT %s°", "PÅ VEJ MOD %s° · BRYG VED %s°") \
+ X(TX_H_SET_TO, KSUB, "BREWS AT %s°", "BRYGGER VED %s°") \
  X(TX_H_STARTING, KSUB, "STARTING %s…", "STARTER %s…") \
  X(TX_H_HOLD_GRIND, KSUB, "HOLD · GRIND %s G", "HOLD · KVÆRN %s G") \
  X(TX_H_HOLD_BREW, KSUB, "HOLD · BREW %s G", "HOLD · BRYG %s G") \
@@ -1506,6 +1508,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_ST_GRINDSTEP, K0, "SIZE", "GRAD") \
  X(TX_ST_BOILER, K0, "BOILER", "KEDEL") \
  X(TX_ST_STEAMBOILER, K0, "STEAM", "DAMP") \
+ X(TX_ST_BREWBOILER, K0, "BREW", "BRYG") \
  X(TX_ST_LEVEL, K0, "LEVEL", "NIVEAU") \
  X(TX_ST_DOSE, K0, "DOSE", "DOSIS") \
  X(TX_ST_BREWT, K0, "BREW TEMP", "BRYGTEMP") \
@@ -1515,7 +1518,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_ST_GROUP, K0, "GROUP", "GRUPPE") \
  X(TX_ST_WEIGHT, K0, "WEIGHT", "VÆGT") \
  X(TX_ST_MILK, K0, "MILK", "MÆLK") \
- X(TX_C_HINT, K0, "HOLD = START · TAP = SETTINGS", "HOLD = START · TRYK = INDSTIL") \
  X(TX_C_PREHEAT, K0, IC_CLOCK " PRE-HEAT · %s %s", IC_CLOCK " FORVARMNING · %s %s") \
  X(TX_C_ERRCODE, K0, "CODE %s · TAP FOR DETAILS", "KODE %s · TRYK FOR DETALJER") \
  X(TX_C_DIAGREF, K0, "TAP FOR DETAILS", "TRYK FOR DETALJER") \
@@ -1529,6 +1531,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_B_STOP_BREW, K0, "STOP BREW", "STOP BRYG") \
  X(TX_B_STOP_WATER, K0, "STOP WATER", "STOP VAND") \
  X(TX_B_START, K0, "HOLD TO START", "HOLD FOR START") \
+ X(TX_B_HEATING, K0, "HEATING · %d %%", "VARMER · %d %%") \
  X(TX_B_HOLD_STEAM, K0, "HOLD\xC2\xB7" "STEAM", "HOLD\xC2\xB7" "DAMP") \
  X(TX_B_BACK, KBTN, "BACK", "TILBAGE") \
  X(TX_B_CANCEL, KBTN, "CANCEL", "ANNULLER") \
@@ -1837,6 +1840,20 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_WD_THU, K0, "THU", "TOR") \
  X(TX_WD_FRI, K0, "FRI", "FRE") \
  X(TX_WD_SAT, K0, "SAT", "LØR") \
+ X(TX_MO_JAN, K0, "JAN", "JAN") \
+ X(TX_MO_FEB, K0, "FEB", "FEB") \
+ X(TX_MO_MAR, K0, "MAR", "MAR") \
+ X(TX_MO_APR, K0, "APR", "APR") \
+ X(TX_MO_MAY, K0, "MAY", "MAJ") \
+ X(TX_MO_JUN, K0, "JUN", "JUN") \
+ X(TX_MO_JUL, K0, "JUL", "JUL") \
+ X(TX_MO_AUG, K0, "AUG", "AUG") \
+ X(TX_MO_SEP, K0, "SEP", "SEP") \
+ X(TX_MO_OCT, K0, "OCT", "OKT") \
+ X(TX_MO_NOV, K0, "NOV", "NOV") \
+ X(TX_MO_DEC, K0, "DEC", "DEC") \
+ X(TX_H_DATE, KLAB, "%s %d %s", "%s %d. %s") \
+ X(TX_H_SCALE, KLAB, "ON THE SCALE", "PÅ VÆGTEN") \
  X(TX_DG_TCAP, KDF, "TIME · SCHEDULE", "TID · PLAN") \
  X(TX_DL_T_CLOCK, KDL, "LOCAL TIME", "LOKAL TID") \
  X(TX_DL_T_ZONE, KDL, "ZONE · DST", "ZONE · SOMMERTID") \
@@ -4355,6 +4372,33 @@ static int steam_brew_ok(ms_t now){
     int p=phase_raw(now);
     return (p==PH_PRE||p==PH_EXT)&&!(reg[33]&0x4068)&&reg[24]==0;
 }
+/* ---- boiler readiness (stock parity) ----
+ * Brew and hot water draw on the brew (e) boiler, steam on the steam (s) boiler, grind on neither. A start is BLOCKED until its boiler is
+ * ready (the owner's call; the stock UI only reports it). "Ready" is the stock UI's:
+ *   brew  : word 40 >= brew set temp (word 11) - 2.0 °C — the same test as phase_raw's HEATING UP, so the chip, the icon ring and the guard
+ *           agree. The controller keeps heating past it, to word 11 + BREW_BOIL_OFS10 (water-dosing-compat.md §1.5), so the boiler reads
+ *           ~99.5 °C at 87.0 °C: the water cools that much on its way to the group.
+ *   steam : the controller's own heat stage, word 63 = 100 (s boiler >= steam target - 10 °C, the target by steam gear 120/125/130/135 °C;
+ *           audio.md §1.5) — the stock UI's "pre-heat complete" test. Without word 63 yet: word 47 against the same threshold.
+ * The ring under each icon fills from RDY_BASE10 to the ready threshold (display only). */
+#define BREW_RDY_BELOW10 20     /* the brew boiler is ready 2.0 °C below the brew set temp */
+#define BREW_BOIL_OFS10 125     /* the controller's brew-boiler offset (12.5 °C for the build string Meraki+ reports, "1.1.1-69") */
+#define RDY_BASE10 200          /* the readiness ring starts at 20.0 °C */
+static int act_boiler(int kind){ return kind==ACT_BREW||kind==ACT_WATER?0:(kind==ACT_STEAM?1:-1); }
+static int brew_set10(void){ return reg_seen[11]?reg[11]:sv(S_BREWT); }
+static int steam_rdy10(void){ int g=reg_seen[14]?reg[14]:sv(S_STEAMG); return (g==1?1200:g==2?1250:g==3?1300:1350)-100; }
+static int boiler_ready(int b){
+    if(b==0) return !(reg_seen[40]&&reg_seen[11]&&(int)reg[40]<(int)reg[11]-BREW_RDY_BELOW10);   /* = !PH_HEAT (phase_raw) */
+    if(b==1){ if(reg_seen[63]) return reg[63]>=100; return !reg_seen[47]||(int)reg[47]>=steam_rdy10(); }
+    return 1;
+}
+/* 0..1: how far the boiler is from cold (RDY_BASE10) to ready; 1 when ready */
+static float boiler_prog(int b){
+    if(boiler_ready(b)) return 1;
+    int t=b==0?reg[40]:reg[47], r=b==0?brew_set10()-BREW_RDY_BELOW10:steam_rdy10();
+    return clampf((t-RDY_BASE10)/(float)(r-RDY_BASE10),0,0.97f);   /* never looks full while still blocked */
+}
+static int guard_heat(const char*g){ return g&&(g==TR(TX_G_HEAT_BREW)||g==TR(TX_G_HEAT_STEAM)); }
 static const char* act_guard(int kind,ms_t now){
     if(ro_mode) return TR(TX_G_RO);
     int p=phase_raw(now);
@@ -4372,6 +4416,7 @@ static const char* act_guard(int kind,ms_t now){
         if(set_oor(s)) return TR(TX_G_OOR);
     }
     if(kind==ACT_GRIND&&sv(S_GRINDMODE)!=1) return TR(TX_G_GRINDTIME);
+    { int b=act_boiler(kind); if(b>=0&&!boiler_ready(b)) return TR(b?TX_G_HEAT_STEAM:TX_G_HEAT_BREW); }
     return NULL;
 }
 static void act_request(int kind,ms_t now){
@@ -4753,6 +4798,8 @@ static int in_c(int x,int y,int cx,int cy,int r){ int dx=x-cx,dy=y-cy; return dx
 static const int ACT_X[4]={150,210,270,330};
 #define ACT_Y 372
 #define HINT_W 304         /* v6.11: the chart area's hint lines (the chart itself is 244 wide; the hint text may use 304) */
+#define RDY_R0 23.0f       /* the readiness ring around a boiler icon: 3 px on the button's edge, outer edge 26 px — 7 px to the target text, 8 px to the neighbour */
+#define RDY_R1 26.0f
 #define ACT_LAB_Y 405      /* v6.17: each icon's target ("18.5 G", "36 G", "360 G", "65°") right under it — what a hold will do */
 #define GEAR_Y 448
 #define GEAR_HW 32
@@ -5586,14 +5633,14 @@ static int pressed(int t){ return tch.down&&!tch.moved&&tch.target==t; }
 static int gauge_kind(int ph){ switch(ph){ case PH_GRIND: case PH_WATER: return 1; case PH_PRE: case PH_EXT: return 2; case PH_STEAM: return 3; default: return 0; } }
 typedef struct { int ph,eff; uint32_t hi,lo; char hero[16]; const char*unit; char label[64],sub[80]; const char*sl[3]; char svv[3][16]; float gf,gmark,pf; int pvis;
                  int sk,conc; const char*chip,*badge;
-                 char hint1[72]; const char*hint2; uint32_t hc1; char hint2b[72]; char alab[4][16];
+                 char hint1[72]; const char*hint2; uint32_t hc1; char hint2b[72]; char alab[4][16]; int clk, brand, scale;
                  int res, chx; char chipb[48]; uint32_t lcol; } HomeM;   /* issue #15: res = the persistent result is shown (chip text in chipb, chip x, the added line's colour or 0) */
                  /* v6.17: alab = each icon's target, drawn under it */   /* v6.11: empty-state hint in the chart area (only when the chart is inactive) */   /* v6.6: steam class, concurrent steam, chip text, steam marker (NULL = none) */
 /* the three stat labels per HOME state (the selftest measures each trio against the columns, in both languages) */
 enum { SS_IDLE=0, SS_BREW, SS_GRIND, SS_WATER, SS_STEAM, SS_BREW_M, SS_GRIND_M, SS_WATER_M, NSS };   /* _M: concurrent steam — the 3rd field is the milk temperature */
 _Static_assert(SS_GRIND_M-SS_GRIND==SS_BREW_M-SS_BREW&&SS_WATER_M-SS_WATER==SS_BREW_M-SS_BREW,"SS_*_M must be at the same offset from SS_*");
 static const short STAT_SET[NSS][3]={
- [SS_IDLE] ={TX_ST_GROUP,TX_ST_STEAMBOILER,TX_ST_WEIGHT},
+ [SS_IDLE] ={TX_ST_GROUP,TX_ST_BREWBOILER,TX_ST_STEAMBOILER},   /* at rest: the three temperatures (v6.6-v6.25: GROUP · STEAM · WEIGHT) */
  [SS_BREW] ={TX_ST_TIME,TX_ST_BAR,TX_ST_FLOW},
  [SS_GRIND]={TX_ST_TIME,TX_ST_CURRENT,TX_ST_GRINDSTEP},
  [SS_WATER]={TX_ST_TIME,TX_ST_FLOW,TX_ST_BOILER},
@@ -5686,12 +5733,27 @@ static void sr_model(HomeM*m,ms_t now){
     if(sres.line){ m->sl[2]=TR(sres.line==SRL_STEAM?TX_ST_STEAMR:TX_ST_WATERR); sr_secs(m->svv[2],16,sres.line_ms); m->lcol=ph_hi(sres.line==SRL_STEAM?PH_STEAM:PH_WATER); }
     { int w=text_w(m->chip,F_S)+40, tot=w+10+2*SR_X_R; m->chx=CX-tot/2; sres.xcx=m->chx+w+10+SR_X_R; }   /* chip + ✕, centred together */
 }
+/* the rest face follows the brew scale: something on it (>= 2.0 g for 0.4 s) -> the hero is its weight; empty (< 1.0 g for 1.5 s)
+ * -> back to the clock. Display only; word 39 conditioned + deadband (w_disp), as the WEIGHT stat showed it up to v6.25. */
+#define SCALE_ON10 20
+#define SCALE_OFF10 10
+#define SCALE_ON_MS 400
+#define SCALE_OFF_MS 1500
+static struct { int on; ms_t t_hi, t_lo; } scl={0,-1,-1};
+static void scale_reset(void){ scl.on=0; scl.t_hi=scl.t_lo=-1; }
+static int scale_shown(ms_t now){
+    int w=link_up(now)&&reg_seen[39]&&s16(39)>-50?w_disp(39,now):0;
+    if(w>=SCALE_ON10){ scl.t_lo=-1; if(scl.t_hi<0) scl.t_hi=now; if(!scl.on&&now-scl.t_hi>=SCALE_ON_MS) scl.on=1; }
+    else { scl.t_hi=-1; if(w<SCALE_OFF10){ if(scl.t_lo<0) scl.t_lo=now; if(scl.on&&now-scl.t_lo>=SCALE_OFF_MS) scl.on=0; } else scl.t_lo=-1; }
+    return scl.on;
+}
 static void home_model(ms_t now){
     HomeM*m=&hm; memset(m,0,sizeof *m);
     int ph=act.ph, e=(ph==PH_DONE)?act.last_ph:ph; m->ph=ph; m->eff=e;
     m->hi=ph_hi(ph); m->lo=ph_lo(ph); m->gmark=-1; m->pvis=0;
     ms_t el=phase_active(ph)? now-(ph==PH_STEAM?stm.t0:act.t_act0) : act.done_ms; char tb[16]; snprintf(tb,sizeof tb,"%ld.%ld %s",(long)(el/1000),(long)((el%1000)/100),TR(TX_U_S));
     char a[16],b[16]; int ss=SS_IDLE;
+    if(e!=PH_READY&&e!=PH_HEAT) scale_reset();                      /* the scale face starts fresh after an activity */
     if(e==PH_GRIND||e==PH_WATER||e==PH_PRE||e==PH_EXT){
         int wm=e==PH_WATER&&wd.man;                                  /* v6.22: MANUAL hot water has no target — it runs until STOP */
         int tgt=(e==PH_GRIND)?sv(S_GRINDW):(e==PH_WATER?(wm?0:sv(S_HOTW)):sv(S_BREWW));
@@ -5744,32 +5806,41 @@ static void home_model(ms_t now){
         fmt_t10(b,sizeof b,reg[47],0); snprintf(m->svv[1],16,"%s°",b);
         snprintf(m->svv[2],16,"%d",sv(S_STEAMG));
     } else {
-        int set=reg_seen[11]?reg[11]:sv(S_BREWT);
+        int set=reg_seen[11]?reg[11]:sv(S_BREWT); struct tm lt; memset(&lt,0,sizeof lt);
+        /* READY / HEATING UP: the clock is the hero, the date above it (a standby face; without a set clock the wordmark). The boiler
+         * temperatures are the stats (GROUP · BREW · STEAM), the rings show the progress, the chip + sub-line the state — so no number
+         * is shown twice and the face does not change layout when the boiler gets ready. Sleep / error / bean / offline keep the boiler. */
         if(ph==PH_OFFLINE){ snprintf(m->hero,sizeof m->hero,"--.-"); m->gf=0; }
+        else if(ph==PH_READY||ph==PH_HEAT){
+            if(scale_shown(now)){ int w=w_disp(39,now); if(w>9999) w=9999; fmt_fix(m->hero,sizeof m->hero,w,1); m->scale=1; }   /* something on the scale: its weight */
+            else if(clk_now(&lt)){ fmt_hm(m->hero,sizeof m->hero,lt.tm_hour,lt.tm_min,0); m->clk=1; } else m->brand=1; }
         else { int bt=hero_v(ph<<8|40,reg[40],set,now);           /* v6.9: conditioned boiler temperature */
                fmt_t10(m->hero,sizeof m->hero,bt,1); m->gf=clampf((bt-200)/1000.f,0,1); m->gmark=clampf((set-200)/1000.f,0,1); }
-        m->unit=t_unit(); fmt_t10(a,sizeof a,set,1);
-        snprintf(m->label,sizeof m->label,"%s",TR(TX_H_BOILER));
+        m->unit=m->scale?TR(TX_U_G):(m->clk?(SET[S_TIMEMODE].val?"":TR(lt.tm_hour>=12?TX_PM:TX_AM)):(m->brand?"":t_unit())); fmt_t10(a,sizeof a,set,1);
+        if(m->clk) snprintf(m->label,sizeof m->label,TR(TX_H_DATE),TR(WD_TX[lt.tm_wday%7]),lt.tm_mday,TR(TX_MO_JAN+clampi(lt.tm_mon,0,11)));
+        else if(m->brand) m->label[0]=0;
+        else if(m->scale) snprintf(m->label,sizeof m->label,"%s",TR(TX_H_SCALE));
+        else snprintf(m->label,sizeof m->label,"%s",TR(TX_H_BOILER));
         switch(ph){
         case PH_OFFLINE: snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_NORESP)); break;
         case PH_SLEEP:   snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_WAKING)); break;
         case PH_BEAN:    snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_BEAN)); break;   /* v6.25: bean container missing, not sleep */
         case PH_ERROR:   snprintf(m->sub,sizeof m->sub,"%s",err_text()); break;
-        case PH_HEAT:    snprintf(m->sub,sizeof m->sub,TR(TX_H_HEATING_TO),a); break;
+        case PH_HEAT:    fmt_t10(b,sizeof b,set+BREW_BOIL_OFS10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HEATING_TO),b,a); break;   /* where the boiler is heading + what the coffee gets */
         default:         snprintf(m->sub,sizeof m->sub,TR(TX_H_SET_TO),a); break;
         }
-        fmt_t10(b,sizeof b,reg[42],0); snprintf(m->svv[0],16,"%s°",b);
-        fmt_t10(b,sizeof b,reg[47],0); snprintf(m->svv[1],16,"%s°",b);
-        int w=s16(39); if(w<-50||ph==PH_OFFLINE) snprintf(m->svv[2],16,"--"); else { fmt_fix(b,sizeof b,w_disp(39,now),1); snprintf(m->svv[2],16,"%s %s",b,TR(TX_U_G)); }   /* v6.9: conditioned + deadband (the "--" threshold on raw) */
-        if(ph==PH_OFFLINE){ snprintf(m->svv[0],16,"--"); snprintf(m->svv[1],16,"--"); }
+        fmt_t10(b,sizeof b,reg[42],0); snprintf(m->svv[0],16,"%s°",b);                    /* group · brew boiler · steam boiler */
+        fmt_t10(b,sizeof b,reg[40],0); snprintf(m->svv[1],16,"%s°",b);
+        fmt_t10(b,sizeof b,reg[47],0); snprintf(m->svv[2],16,"%s°",b);
+        if(ph==PH_OFFLINE) for(int i=0;i<3;i++) snprintf(m->svv[i],16,"--");
     }
     for(int i=0;i<3;i++) m->sl[i]=TR(STAT_SET[ss][i]);
     /* v6.11: hint in the empty chart area — what the user can DO now (replaces v6.10's "NO ACTIVITY", which repeated the phase chip).
      * If a start is possible: "HOLD AN ICON TO START"; otherwise the reason (the guard's text) — and on error/offline a pointer to DIAGNOSE,
      * where the raw code (E1/E2/E3) and the link counters are. Line 2 points to the settings (swipe + the gear). */
-    { const char*g=act_guard(ACT_BREW,now); m->hint2=NULL; m->hc1=C_TXT3;      /* v6.17: ONE hint line ("HOLD = START · TAP = SETTINGS"); v6.11-v6.16: two */
+    { const char*g=act_guard(ACT_BREW,now); m->hint2=NULL; m->hc1=C_TXT3;      /* the hint line only says why a start is impossible (v6.17-v6.25 also "HOLD = START · TAP = SETTINGS") */
       if(home_preheat_text(m->hint2b,sizeof m->hint2b)) m->hint2=m->hint2b;    /* v6.16: a planned pre-heat is the second line */
-      if(!g) snprintf(m->hint1,sizeof m->hint1,"%s",TR(TX_C_HINT));
+      if(!g||guard_heat(g)) m->hint1[0]=0;                                     /* readiness: the icons' rings say it (no "HOLD = START" line any more) */
       else if(ph==PH_ERROR) snprintf(m->hint1,sizeof m->hint1,TR(TX_C_ERRCODE),err_code());
       else if(ph==PH_OFFLINE) snprintf(m->hint1,sizeof m->hint1,"%s",TR(TX_C_DIAGREF));
       else if(ph==PH_SLEEP) m->hint1[0]=0;                                   /* the subline already says "WAKING UP…" */
@@ -5821,7 +5892,7 @@ static void arc_targets(ms_t now){
         home_model(now);
         int gk=gauge_kind(hm.eff); if(gk!=act.gkind){ act.gkind=gk; garc.f_d=0; }   /* sweep from zero on a new quantity */
         float ct=clampf((now-act.t_col)/300.f,0,1);
-        garc.vis=1; garc.f_t=hm.gf; garc.mark=hm.gmark;
+        garc.vis=gk!=0; garc.f_t=hm.gf; garc.mark=hm.gmark;   /* the gauge only while something runs (or its result is shown): at rest the icons' readiness rings say what matters */
         if(ct<1){ int q=(int)(ct*8); garc.c_hi=lerpc(act.c_from_hi,hm.hi,q/8.f); garc.c_lo=lerpc(act.c_from_lo,hm.lo,q/8.f); ui_anim=1; }
         else { garc.c_hi=hm.hi; garc.c_lo=hm.lo; }
         parc.vis=hm.pvis; parc.c_hi=C_TXT; parc.c_lo=rgb(160,167,180);   /* v6.11: v6.10's C_TXT2 — the progress ring is unchanged (C_TXT2 was raised for text) */ parc.f_t=hm.pf; parc.mark=-1;
@@ -6123,8 +6194,7 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
     cst.mode=mode; cst.active=active; cst.raw_max=mr; cst.disp_max=m1; cst.n=nv; cst.ticks=0; cst.bticks=0; cst.clip=0; cst.na=0;
     cst.wmax=mode==0?m2:0; cst.wtop=mode==0?(int)((m2<100?100:m2)*1.08f):0;
     if(!active){
-        for(int x=x0+2;x<x0+w;x+=8) hspan(yb,x,x+3,C_SURF3,255);
-        if(!raw) for(int i=0;i<w;i++) if(mode==0&&ci[i]>=40){ cst.bticks++; for(int yy=yb-4;yy<yb;yy++) pset(x0+i,yy,C_DIS,200); }   /* pulses at rest: small ticks on the baseline */
+        /* at rest the field has no chart at all (no dashed baseline, no maintenance-pulse ticks: nothing of value); only a hint, if any */
         if(m->hint1[0]&&m->hint2){ text_c(CX,r.y0+8,m->hint1,F_XS,m->hc1,255); text_c(CX,r.y0+26,m->hint2,F_XS,C_TXT3,255); }   /* v6.11: hint instead of "NO ACTIVITY" */
         else if(m->hint1[0]||m->hint2) text_c(CX,r.y0+17,m->hint1[0]?m->hint1:m->hint2,F_XS,m->hint1[0]?m->hc1:C_TXT3,255);   /* v6.17: one line, centred */
         cst.full=cst.top=0;
@@ -6229,9 +6299,9 @@ static void sr_chart(Rect r){
 }
 static void draw_home(ms_t now){
     const HomeM*m=&hm; uint32_t h; char b[64];
-    { char c[24]; int ok=home_clock_text(c,sizeof c);                  /* v6.16: the clock (stock update_time format) instead of the wordmark */
-      if(W_begin(W_CLOCK,R(CX-70,HOME_BRAND_Y-6,140,24),hs(hi(H0,ok),ok?c:""))){
-          if(ok) text_c(CX,HOME_BRAND_Y-2,c,F_S,C_TXT2,255); else brand_c(CX,HOME_BRAND_Y,F_XS,C_TXT3,255);
+    { char c[24]; int ok=home_clock_text(c,sizeof c), top=!(m->clk||m->brand||m->scale);   /* v6.16: the clock (stock update_time format) instead of the wordmark; not at all on the rest face (clock / wordmark / scale) */
+      if(W_begin(W_CLOCK,R(CX-70,HOME_BRAND_Y-6,140,24),hs(hi(hi(H0,ok),top),ok?c:""))){
+          if(!top){} else if(ok) text_c(CX,HOME_BRAND_Y-2,c,F_S,C_TXT2,255); else brand_c(CX,HOME_BRAND_Y,F_XS,C_TXT3,255);
           W_end(); } }
     /* phase chip (+ CRC warning) */
     int crc=now-last_bad_ms<10000&&rx_bad>0;
@@ -6254,11 +6324,12 @@ static void draw_home(ms_t now){
         } else text_c(CX,113,m->label,F_XS,C_TXT3,255);
         W_end();
     }
-    h=hi(hs(hs(H0,m->hero),m->unit),m->ph==PH_OFFLINE||m->ph==PH_SLEEP);
+    h=hi(hi(hs(hs(H0,m->hero),m->unit),m->ph==PH_OFFLINE||m->ph==PH_SLEEP),m->brand);
     if(W_begin(W_HERO,R(92,130,296,80),h)){
-        float nw=text_wf(m->hero,F_XXL), uw=text_wf(m->unit,F_M); float x=CX-(nw+10+uw)/2;
+        float nw=text_wf(m->hero,F_XXL), uw=m->unit[0]?text_wf(m->unit,F_M):0; float x=CX-(nw+(uw>0?10:0)+uw)/2;
         uint32_t c=(m->ph==PH_OFFLINE||m->ph==PH_SLEEP)?C_DIS:C_TXT;
-        text_at(x,136,m->hero,F_XXL,c,255); text_at(x+nw+10,136+66-18,m->unit,F_M,C_TXT2,255);
+        if(m->brand) brand_c(CX,150,F_XL,C_TXT,255);                  /* READY without a set clock: the wordmark */
+        else { text_at(x,136,m->hero,F_XXL,c,255); if(uw>0) text_at(x+nw+10,136+66-18,m->unit,F_M,C_TXT2,255); }
         W_end();
     }
     if(W_begin(W_SUB,R(SUB_X0,212,SUB_W,24),hi(hi(hs(H0,m->sub),m->ph),m->res))){
@@ -6278,10 +6349,12 @@ static void draw_home(ms_t now){
     /* action row */
     int running=phase_active(m->ph); int akind=m->ph==PH_GRIND?0:(m->ph==PH_WATER?2:(m->ph==PH_STEAM?3:1));
     int st_on=stm.kind!=SK_NONE, sk[2], sn=stop_btns(now,sk);   /* v6.6: steam STOP only for latched steam; v6.13: + STOP for grind/brew/water */
-    float hp=0; int hk=-1;
-    if(tch.down&&!tch.moved&&tch.target>=T_ACT0&&tch.target<=T_ACT3){ hk=tch.target-T_ACT0; hp=clampf((now-tch.t0)/(float)HOLD_MS,0,1); }
-    int sh=sn==1&&steam_hold_shown(now), she=sh&&!act_guard(ACT_STEAM,now), shp=pressed(T_STEAMH); float shh=(shp&&she)?clampf((now-tch.t0)/(float)HOLD_MS,0,1):0;   /* v6.20 */
-    h=hi(hi(hi(hi(H0,m->ph),hk),(int)(hp*40)),act.pending); h=hi(h,pressed(T_STOP)); h=hi(h,pressed(T_STOPS)); h=hi(hi(hi(h,sh*4+she*2+shp),(int)(shh*48)),ui_lang); h=hi(h,sn*25+(sk[0]+1)*5+sk[1]+1); h=hi(h,stm.kind); if(running) h=hi(h,(int)((now/66)&0x7FFFFFFF)); h=hi(h,sv(S_GRINDMODE)*4+sv(S_HOTMODE)); for(int i=0;i<NSET;i++) h=hi(h,set_oor(&SET[i]));
+    int hk=-1;                                                       /* no hold progress is drawn: the finger covers it */
+    if(tch.down&&!tch.moved&&tch.target>=T_ACT0&&tch.target<=T_ACT3) hk=tch.target-T_ACT0;
+    int sh=sn==1&&steam_hold_shown(now), she=sh&&!act_guard(ACT_STEAM,now), shp=pressed(T_STEAMH);   /* v6.20 */
+    int up=link_up(now); float rp[2]={boiler_prog(0),boiler_prog(1)};   /* readiness ring per boiler */
+    h=hi(hi(hi(H0,m->ph),hk),act.pending); h=hi(h,pressed(T_STOP)); h=hi(h,pressed(T_STOPS)); h=hi(hi(h,sh*4+she*2+shp),ui_lang);
+    h=hi(hi(hi(h,up),(int)(rp[0]*200)),(int)(rp[1]*200));  h=hi(h,sn*25+(sk[0]+1)*5+sk[1]+1); h=hi(h,stm.kind); if(running) h=hi(h,(int)((now/66)&0x7FFFFFFF)); h=hi(h,sv(S_GRINDMODE)*4+sv(S_HOTMODE)); for(int i=0;i<NSET;i++) h=hi(h,set_oor(&SET[i]));
     for(int i=0;i<4;i++) h=hs(h,m->alab[i]);
     if(W_begin(W_ACT,R(72,338,336,82),h)){                        /* v6.17: 336 x 82 (STOP 216 / 2 x 152, + the icons' targets); v6.13: 296 x 64 */
         if(sh){                                                       /* v6.20: STOP BREW (left) + HOLD · STEAM (right; the start button's look, in steam's colour) */
@@ -6290,7 +6363,6 @@ static void draw_home(ms_t now){
             rrect(r.x0,r.y0+2,w,hh,rr,rgb(0,0,0),70);
             rrect(r.x0,r.y0,w,hh,rr,she?mix(C_SURF3,ac,150):C_SURF3,255);
             rrect_g(r.x0+2,r.y0+2,w-4,hh-4,rr-2,shp?C_SURF3:C_SURF2,shp?C_SURF2:C_SURF,255);
-            if(shh>0){ set_clip(R(r.x0,r.y0,(int)(w*shh),hh)); rrect(r.x0+2,r.y0+2,w-4,hh-4,rr-2,mix(C_SURF2,ac,120),255); set_clip(R(72,338,336,82)); }   /* the hold fills the pill left -> right */
             text_c((r.x0+r.x1)/2,r.y0+(hh-(int)FS[F_S].cap)/2,TR(TX_B_HOLD_STEAM),F_S,she?C_TXT:C_DIS,255);
         } else if(sn){
             for(int i=0;i<sn;i++) draw_pill_btn(stop_pill(sn,i),TR(STOP_BTN[sk[i]]),stop_font(sn),C_STOP_T,C_STOP_B,C_STOP_FG,pressed(i?T_STOPS:T_STOP));
@@ -6307,11 +6379,15 @@ static void draw_home(ms_t now){
                 }
                 disc(ACT_X[i],ACT_Y+2,25,rgb(0,0,0),70);
                 disc(ACT_X[i],ACT_Y,25,pr?C_SURF3:C_SURF2,255);
-                ring(ACT_X[i],ACT_Y,24,25.2f,en?mix(C_SURF3,ac,90):C_SURF3,255);
+                int bo=act_boiler(i); float rq=bo>=0?rp[bo]:1;      /* GRIND has no boiler: always "ready" */
+                if(up){                                               /* readiness ring (RDY_R0..RDY_R1 — clear of the neighbours and of the text below) */
+                    if(rq>=1) ring(ACT_X[i],ACT_Y,RDY_R0,RDY_R1,en?ac:mix(C_SURF3,ac,90),255);   /* ready: a full ring in the feature's colour (dimmed while a start is blocked, e.g. something else runs) */
+                    else { ring(ACT_X[i],ACT_Y,RDY_R0,RDY_R1,C_SURF3,255);                       /* heating: amber, clockwise from 12 o'clock */
+                           if(rq>0.005f) arc_aa(ACT_X[i],ACT_Y,(RDY_R0+RDY_R1)/2,(RDY_R1-RDY_R0)/2,-90,-90+360*rq,ph_hi(PH_HEAT),255); }
+                } else ring(ACT_X[i],ACT_Y,24,25.2f,C_SURF3,255);
                 float iw=text_wf(ACT_ICON[i],F_IC);
                 text_at(ACT_X[i]-iw/2,ACT_Y-10,ACT_ICON[i],F_IC,en?ac:C_DIS,255);
-                if(pr&&en&&hp>0) arc_aa(ACT_X[i],ACT_Y,28.5f,1.8f,-90,-90+360*hp,ac,255);
-                if(!running) text_c(ACT_X[i],ACT_LAB_Y,m->alab[i],F_XS,en?C_TXT2:C_DIS,255);   /* v6.17: the icon's target */
+                if(!running) text_c(ACT_X[i],ACT_LAB_Y,m->alab[i],F_XS,en?C_TXT2:C_DIS,255);   /* v6.17: the icon's target (dimmed while its boiler heats: the hero is the one temperature) */
             }
         }
         W_end();
@@ -6425,14 +6501,14 @@ static uint32_t page_live_text(int pg,char*o,size_t n,ms_t now){
     if(pg==PG_SYS) return ota_line(o,n,ro_mode);                                   /* v6.21: + TRIAL / FALLBACK / FAILED / vendor update */
     if(!pg_feat(pg)) return C_TXT3;
     int k=pg-PG_GRIND, up=link_up(now); const char*g=act_guard(k,now);
-    if(g&&g!=TR(TX_G_WAIT)){ snprintf(o,n,"%s",g); return C_WARN; }
+    if(g&&g!=TR(TX_G_WAIT)&&!guard_heat(g)){ snprintf(o,n,"%s",g); return C_WARN; }   /* heating: the live temperatures, in amber (the pill below says HEATING) */
 #define LV_T(dst,r_,dec_) do{ if(up&&reg_seen[r_]) fmt_t10(dst,sizeof dst,reg[r_],dec_); else snprintf(dst,sizeof dst,"--"); }while(0)
     if(k==ACT_GRIND){ if(up&&reg_seen[38]){ int w=wdbi(s16(38)); if(w<-999)w=-999; if(w>9999)w=9999; fmt_fix(a,sizeof a,w,1); } else snprintf(a,sizeof a,"--"); snprintf(o,n,TR(TX_LV_GRIND),a); }
     else if(k==ACT_BREW){ LV_T(a,40,1); LV_T(b,42,0); snprintf(o,n,TR(TX_LV_BREW),a,b); }
     else if(k==ACT_WATER){ LV_T(a,40,1); snprintf(o,n,TR(TX_LV_WATER),a); }       /* word 40 = the stock UI's "water sensor" (SET[S_HOTT]) */
     else { LV_T(a,47,0); LV_T(b,48,1); snprintf(o,n,TR(TX_LV_STEAM),a,b); }
 #undef LV_T
-    return C_TXT2;
+    return guard_heat(g)?C_WARN:C_TXT2;
 }
 /* v6.17: a section header's summary on SYSTEM (shared w/ the selftest): what you would otherwise have to open the section to see */
 static void sec_summary(int sc,char*o,size_t n){
@@ -6449,18 +6525,19 @@ static uint32_t diag_row_text(char*o,size_t n,ms_t now){
     snprintf(o,n,"%s",TR(TX_DV_OK)); return C_OK;
 }
 static void draw_start(ms_t now){
-    int k=page-PG_GRIND, en=!act_guard(k,now), pr=pressed(T_START); uint32_t ac=ph_hi(ACT_PH[k]);
-    float hp=(pr&&en)?clampf((now-tch.t0)/(float)HOLD_MS,0,1):0;
+    int k=page-PG_GRIND; const char*g=act_guard(k,now); int en=!g, pr=pressed(T_START), heat=guard_heat(g); uint32_t ac=ph_hi(ACT_PH[k]);
+    float pg=heat?boiler_prog(act_boiler(k)):0; int pct=(int)(pg*100);   /* the boiler is heating: the pill is its progress bar (no hold progress — the finger covers it) */
     Rect wr=R(CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
-    if(W_begin(W_START,wr,hi(hi(hi(hi(hi(H0,k),en),pr),(int)(hp*48)),ui_lang))){
-        int x=CX-START_W/2, y=START_Y; float rr=START_H/2.f; const char*t=TR(TX_B_START);
+    if(W_begin(W_START,wr,hi(hi(hi(hi(hi(hi(H0,k),en),pr),heat),pct),ui_lang))){
+        int x=CX-START_W/2, y=START_Y; float rr=START_H/2.f; char hb[32]; const char*t=TR(TX_B_START); uint32_t hc=ph_hi(PH_HEAT);
+        if(heat){ snprintf(hb,sizeof hb,TR(TX_B_HEATING),pct); t=hb; }
         rrect(x,y+2,START_W,START_H,rr,rgb(0,0,0),70);
-        rrect(x,y,START_W,START_H,rr,en?mix(C_SURF3,ac,150):C_SURF3,255);                 /* outline in the feature's colour */
+        rrect(x,y,START_W,START_H,rr,heat?mix(C_SURF3,hc,150):(en?mix(C_SURF3,ac,150):C_SURF3),255);   /* outline in the feature's colour (heating: amber) */
         rrect_g(x+2,y+2,START_W-4,START_H-4,rr-2,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
-        if(hp>0){ set_clip(R(x,y,(int)(START_W*hp),START_H)); rrect(x+2,y+2,START_W-4,START_H-4,rr-2,mix(C_SURF2,ac,120),255); set_clip(wr); }   /* the hold fills the pill left -> right */
+        if(heat&&pg>0){ set_clip(R(x,y,(int)(START_W*pg),START_H)); rrect(x+2,y+2,START_W-4,START_H-4,rr-2,mix(C_SURF2,hc,90),255); set_clip(wr); }   /* fills left -> right as the boiler heats */
         float iw=text_wf(ACT_ICON[k],F_IC), tw=text_wf(t,F_S), tx=CX-(iw+10+tw)/2;
-        text_at(tx,y+START_H/2-10,ACT_ICON[k],F_IC,en?ac:C_DIS,255);
-        text_at(tx+iw+10,y+START_H/2-7,t,F_S,en?C_TXT:C_DIS,255);
+        text_at(tx,y+START_H/2-10,ACT_ICON[k],F_IC,heat?hc:(en?ac:C_DIS),255);
+        text_at(tx+iw+10,y+START_H/2-7,t,F_S,heat?hc:(en?C_TXT:C_DIS),255);
         W_end();
     }
 }
@@ -8323,7 +8400,7 @@ static void sim_run(ms_t ms){
 }
 #define PV_CLK (days_civil(2026,11,18)*86400+15*3600+35*60+28)   /* v6.16: preview clock = 2026-11-18 15:35:28 UTC (16:35:28 in zone #48) */
 static void sim_reset(void){
-    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&arm,0,sizeof arm);
+    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&arm,0,sizeof arm); scale_reset();
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
     toast.dur=0; rip.on=0; tr.type=0; memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
     xsel=-1; x_from_switch=0; x_pending=0; bye_mode=0; run=1; bs.t=-100000; lang_set(pv_lang);
@@ -8860,6 +8937,10 @@ static void st_s0(uint16_t ws,uint16_t w24,uint16_t w44,uint16_t w46,uint16_t w4
 static void st_s33(uint16_t ws,ms_t t){ uint8_t f[32]; uint16_t w[7]; memcpy(w,reg+33,sizeof w); w[0]=ws; rx_feed(f,mk_frame(f,0x83,33,w,7),t); }
 static int st_has(const char*hay,const char*needle){ return strstr(hay,needle)!=NULL; }
 /* idle machine with a fresh link at time t (HOME, no toast, empty write queue) */
+/* the conditioned weight on word 39 as the idle WEIGHT stat showed it up to v6.25 (it is no longer on HOME at rest; w_disp still feeds
+ * the activity hero, the chart and the result) */
+static char st_wbuf[32];
+static const char* st_wdisp(void){ char t[16]; fmt_fix(t,sizeof t,w_disp(39,sim_now),1); snprintf(st_wbuf,sizeof st_wbuf,"%s %s",t,TR(TX_U_G)); return st_wbuf; }
 static ms_t st_home(void){
     sim_reset(); sim_run(400); memset(&wq,0,sizeof wq); txq_len=0; toast.dur=0;
     return sim_now;
@@ -9418,10 +9499,10 @@ static void st_cond(void){
     { reg_seen[51]=1; cs_ws=0x0101; cs_p=0; sim_tick=NULL; reg[33]=0x0101; reg[51]=16000; reg[52]=0; int i0=g_n; sim_run(132); reg[51]=12; sim_run(1500);
       float mx=0; for(int i=g_n-i0-1;i>=0;i--){ int k=(g_head+GN-1-i)%GN; if(g_pd[k]>mx) mx=g_pd[k]; }
       st_check("PHASE CHANGE right in a deadhead pulse (brew stops, first idle sample = 16000): the pulse does not get through (median-3 at the change) — displayed max <= the plateau",mx<=1345); }
-    sim_reset(); sim_tick=NULL; reg[40]=870; reg[11]=870; sim_run(3000); home_model(sim_now);
+    sim_reset(); sim_tick=NULL; reg[40]=870; reg[11]=950; reg[35]=1; sim_run(3000); home_model(sim_now);   /* an error: the hero is the boiler (READY / HEATING UP show the clock) */
     { reg[40]=905; sim_run(100); home_model(sim_now); fmt_t10(a,sizeof a,905,1); int lag=strcmp(hm.hero,a)!=0;
-      reg[11]=900; home_model(sim_now); int snap=!strcmp(hm.hero,a);
-      st_check("SET-POINT CHANGE (boiler 87.0 -> 90.0): the hero jumps to the raw value (90.5) in the same frame; without a change it glides (median-3 + EMA)",lag&&snap); }
+      reg[11]=960; home_model(sim_now); int snap=!strcmp(hm.hero,a);
+      st_check("SET-POINT CHANGE (brew temp 95.0 -> 96.0, boiler hero): the hero jumps to the raw value (90.5) in the same frame; without a change it glides (median-3 + EMA)",lag&&snap); reg[35]=0; }
     sim_reset(); cs_ws=0x0101; cs_w38=0; cs_w39=367; sim_tick=tick_idle_maint; sim_run(3000);
     { cs_w38=12; tick_idle_maint(0); reg[33]=0x0141; sim_run(100); home_model(sim_now); }
     /* ---- (3b) idle after a brew with maintenance pulses: the pressure curve is flat, the pulses are ticks on the baseline ---- */
@@ -9432,7 +9513,7 @@ static void st_cond(void){
       st_check("IDLE AFTER BREW with maintenance pulses (0.25 s, up to 13800): the chart still shows the brew; the 20 s of idle are drawn flat (0), the pulses as ticks on the baseline; scale = the brew plateau",
                ok&&rmx>=8000&&mx==0&&cst.bticks>0&&cst.top>=1320&&cst.top<=1800);
       sim_run(31000); st_chart_now();
-      st_check("… when the brew is out of the 40 s window: 'NO ACTIVITY' (v6.8: every maintenance pulse lit up a spike chart)",!cst.active&&cst.bticks>0); }
+      st_check("… when the brew is out of the 40 s window: the field is EMPTY at rest — no baseline, no pulse ticks (v6.8: every maintenance pulse lit up a spike chart; v6.9-v6.25: ticks on a dashed baseline)",!cst.active&&cst.bticks==0); }
     /* ---- (4) the weight source: maintenance pulses + one bit-6 glitch while idle — no flicker ---- */
     sim_reset(); cs_w38=186; cs_w39=367; cs_glitch=7300; sim_tick=tick_idle_maint;
     { int nphg=0,n0=g_n,bad=0,pulses=0; for(int q=0;q<200;q++){ sim_run(100); if(phase_main(sim_now)==PH_GRIND) nphg++; if((reg[33]&0x2C00)) pulses++; if(g_last(g_w)!=367) bad++; }
@@ -9441,7 +9522,7 @@ static void st_cond(void){
                g_n-n0>=195&&nphg>=1&&pulses>=20&&bad==0&&wsl.src==39&&wsl.n_sw==0);
       printf("       %d samples with phase GRIND (glitch) · %d with maintenance bits · %d samples from the wrong word\n",nphg,pulses,bad);
       st_chart_now(); snprintf(b,sizeof b,"36.7 %s",TR(TX_U_G));
-      st_check("… and the WEIGHT stat field while idle shows 36.7 g (conditioned)",!strcmp(hm.svv[2],b)); }
+      st_check("… and the conditioned idle weight (w_disp, word 39) is 36.7 g",!strcmp(st_wdisp(),b)); }
     /* real grind (physical start, no UI request): switch after 300 ms, DONE keeps word 38, back to 39 afterwards */
     { cs_w38=0; int bad=0,n_early=0; ms_t t0=sim_now;
       for(int q=0;q<50;q++){ cs_w38=q*4; tick_idle_maint(0); sim_tick=NULL; reg[33]=0x0141; reg[38]=(uint16_t)cs_w38; reg[39]=367; sim_run(100);
@@ -9465,15 +9546,15 @@ static void st_cond(void){
       st_check("… and a UI-started BREW right after (grind DONE still showing): immediately back to word 39 — the brew hero never shows the grind weight",wsl.src==39&&wsl.n_sw==2&&g_last(g_w)==-3); }
     /* cup off / on while idle: the stat field jumps (without a 2 s tail) */
     sim_reset(); sim_tick=NULL; reg[39]=364; sim_run(3000);
-    { reg[39]=0xFFFE; sim_run(300); home_model(sim_now); snprintf(b,sizeof b,"0.0 %s",TR(TX_U_G)); int off=!strcmp(hm.svv[2],b);
+    { reg[39]=0xFFFE; sim_run(300); home_model(sim_now); snprintf(b,sizeof b,"0.0 %s",TR(TX_U_G)); int off=!strcmp(st_wdisp(),b);
       reg[39]=91; sim_run(300); home_model(sim_now); snprintf(a,sizeof a,"9.1 %s",TR(TX_U_G));
-      st_check("CUP OFF / ON while idle (36.4 g -> -0.2 g -> 9.1 g): the stat field shows the new level after 2 samples (median-3 + step snap > 2 g) — without a 2 s tail",off&&!strcmp(hm.svv[2],a)); }
+      st_check("CUP OFF / ON while idle (36.4 g -> -0.2 g -> 9.1 g): the conditioned weight shows the new level after 2 samples (median-3 + step snap > 2 g) — without a 2 s tail",off&&!strcmp(st_wdisp(),a)); }
     /* ---- (5) deadband: |weight| < 0.25 g is shown as 0 (hero, chart, stat field); raw is kept ---- */
     sim_reset(); sim_tick=NULL;
     { static const int V[]={-2,-1,0,1,2,3,-3,25}; static const char*const S[]={"0.0","0.0","0.0","0.0","0.0","0.3","-0.3","2.5"}; int ok=1;
       for(int q=0;q<8;q++){ reg[33]=0x0101; reg[39]=(uint16_t)V[q]; sim_run(4000); home_model(sim_now); snprintf(b,sizeof b,"%s %s",S[q],TR(TX_U_G));
-          if(strcmp(hm.svv[2],b)){ ok=0; printf("       idle, word39=%d: stat '%s', expected '%s'\n",V[q],hm.svv[2],b); } }
-      st_check("DEADBAND (idle, stat field): -0.2 / -0.1 / 0 / 0.1 / 0.2 g -> 0.0 g; 0.3 g and -0.3 g are shown; 2.5 g is shown",ok); }
+          if(strcmp(st_wdisp(),b)){ ok=0; printf("       idle, word39=%d: weight '%s', expected '%s'\n",V[q],st_wdisp(),b); } }
+      st_check("DEADBAND (idle, conditioned weight): -0.2 / -0.1 / 0 / 0.1 / 0.2 g -> 0.0 g; 0.3 g and -0.3 g are shown; 2.5 g is shown",ok); }
     { int ok=1; static const int V[]={2,-2,1,3,24}; static const char*const S[]={"0.0","0.0","0.0","0.3","2.4"};
       for(int q=0;q<5;q++){ reg[33]=0x1307; reg[51]=1300; reg[39]=(uint16_t)V[q]; sim_run(2500); st_chart_now();
           float cw=wdb(g_lastf(g_wd));
@@ -9699,13 +9780,13 @@ static void st_v611(void){
       st_check("the gear on HOME opens SYSTEM (no frame); v6.17: there are no invisible edge zones any more (a tap at the left / right edge does nothing)",a&&e1&&c); }
     /* ---- (6) empty-state hint + subline ---- */
     sim_reset(); sim_run(1500); home_model(sim_now);
-    { int a=!strcmp(hm.hint1,TR(TX_C_HINT))&&hm.hint2==NULL&&!cst.active; char t[40]; fmt_t10(t,sizeof t,870,1); snprintf(b,sizeof b,TR(TX_H_SET_TO),t);
+    { int a=!hm.hint1[0]&&hm.hint2==NULL&&!cst.active; char t[40]; fmt_t10(t,sizeof t,870,1); snprintf(b,sizeof b,TR(TX_H_SET_TO),t);
       int s1=!strcmp(hm.sub,b)&&sub_font(&hm)==F_S;
       reg[35]=1; sim_run(400); home_model(sim_now); int e=act.ph==PH_ERROR&&strstr(hm.hint1,"E2")&&!strstr(hm.sub,"E2")&&!strcmp(hm.sub,TR(TX_ER_E2_BREW)); reg[35]=0;
       sim_link=0; sim_run(3000); home_model(sim_now); int o=act.ph==PH_OFFLINE&&!strcmp(hm.hint1,TR(TX_C_DIAGREF))&&!strcmp(hm.sub,TR(TX_H_NORESP)); sim_link=1; sim_run(400);
       reg[1]=1; sim_run(400); home_model(sim_now); int z=act.ph==PH_SLEEP&&!hm.hint1[0]&&!strcmp(hm.sub,TR(TX_H_WAKING)); reg[1]=0; sim_run(400);
-      printf("       ready: '%s' · subline '%s' (F_S %d) · error '%s' / '%s' · offline '%s' / '%s'\n",TR(TX_C_HINT),b,s1,TR(TX_ER_E2_BREW),TR(TX_C_ERRCODE),TR(TX_H_NORESP),TR(TX_C_DIAGREF));
-      st_check("HOME idle: the chart field says what you can DO in ONE line ('HOLD = START · TAP = SETTINGS'; v6.11-v6.16: two lines) instead of 'NO ACTIVITY'; the subline is 'TARGET 87.0°' in F_S",a&&s1);
+      printf("       ready: (no hint) · subline '%s' (F_S %d) · error '%s' / '%s' · offline '%s' / '%s'\n",b,s1,TR(TX_ER_E2_BREW),TR(TX_C_ERRCODE),TR(TX_H_NORESP),TR(TX_C_DIAGREF));
+      st_check("HOME idle: the chart field is EMPTY when a start is possible (the icons' readiness rings say it; v6.17-v6.25: 'HOLD = START · TAP = SETTINGS'); the subline is 'BREWS AT 87.0°' in F_S",a&&s1);
       st_check("error: the subline is plain language (no E code); the code is shown dimmed in the chart field with a reference to DIAGNOSE · offline: 'NO CONNECTION TO THE MACHINE' + DIAGNOSE reference · asleep: 'WAKING UP…'",e&&o&&z); }
     { sim_reset(); reg[33]=0x1307; sim_run(1500); home_model(sim_now); int a=cst.active;
       st_check("the hint is shown only in the empty chart (during a brew the curve is drawn as before)",a&&act.ph==PH_EXT); }
@@ -9731,6 +9812,73 @@ static int st_q_snap(char*o,size_t n){   /* the write queue as hex, frame by fra
 }
 static int st_hold(int x,int y,ms_t ms){   /* a real hold: DOWN, frames for ms (the write queue is NOT stepped, so what was queued stays), UP */
     ms_t t=sim_now; ui_touch(TE_DOWN,x,y,t); for(ms_t e=t+ms;t<e;t+=11){ if(sim_link) last_rx_ms=t; ui_frame(t); } int f=tch.fired; ui_touch(TE_UP,x,y,t); sim_now=t; return f;
+}
+/* ============================ boiler readiness: rings, blocked starts, the gauge only while something runs ============================ */
+static void st_ready(void){
+    printf("== selftest: boiler readiness (brew + water: word 40 >= word 11 - 2.0 °C = not HEATING UP; steam: word 63 = 100; grind: no boiler) ==\n");
+    char a[96],b[96],t1[16],t2[16];
+    /* ---- (1) the guard: the same ready point as the chip ---- */
+    st_home(); int set=reg[11];
+    reg[40]=(uint16_t)(set-BREW_RDY_BELOW10); sim_run(300);
+    int r1=!act_guard(ACT_BREW,sim_now)&&!act_guard(ACT_WATER,sim_now)&&act.ph==PH_READY&&boiler_prog(0)==1;
+    reg[40]=(uint16_t)(set-BREW_RDY_BELOW10-1); sim_run(300);
+    int h1=act_guard(ACT_BREW,sim_now)==TR(TX_G_HEAT_BREW)&&act_guard(ACT_WATER,sim_now)==TR(TX_G_HEAT_BREW)&&!act_guard(ACT_GRIND,sim_now)&&!act_guard(ACT_STEAM,sim_now)&&act.ph==PH_HEAT&&boiler_prog(0)<1;
+    st_check("brew + hot water are blocked exactly while the chip says HEATING UP (word 40 < word 11 - 2.0 °C, the stock ready point); grind and steam are not",r1&&h1);
+    st_home(); reg[63]=60; sim_run(300); int s1=act_guard(ACT_STEAM,sim_now)==TR(TX_G_HEAT_STEAM)&&!act_guard(ACT_BREW,sim_now)&&boiler_prog(1)<1;
+    reg[63]=100; sim_run(300); int s2=!act_guard(ACT_STEAM,sim_now)&&boiler_prog(1)==1;
+    st_check("steam is blocked until the controller's steam heat stage is 100 (word 63 — the stock 'pre-heat complete' test); brew is not affected",s1&&s2);
+    /* ---- (2) holding while heating sends nothing and says why ---- */
+    st_home(); reg[40]=612; reg[63]=30; sim_run(300); memset(&wq,0,sizeof wq); txq_len=0; toast.dur=0;
+    int ok=1; for(int k=ACT_BREW;k<=ACT_STEAM;k++){ int f=st_hold(ACT_X[k],ACT_Y,800); sim_run(100);
+        if(!(f&&wq.n==0&&txq_len==0&&act.pending==ACT_NONE&&toast.dur&&!strcmp(toast.msg,TR(k==ACT_STEAM?TX_G_HEAT_STEAM:TX_G_HEAT_BREW)))){ ok=0; printf("     %s: queued %d, toast '%s'\n",TR(ACT_NAME[k]),wq.n,toast.msg); } toast.dur=0; }
+    page=PG_BREW; static_dirty=1; sim_run(300); int f=st_hold(CX,START_Y+START_H/2,800); sim_run(100);
+    int pg=f&&wq.n==0&&txq_len==0&&page==PG_BREW&&act.pending==ACT_NONE&&!strcmp(toast.msg,TR(TX_G_HEAT_BREW));
+    st_check("holding a boiler icon (brew, water, steam) or HOLD TO START while its boiler heats sends NOTHING and says why ('BREW BOILER HEATING' / 'STEAM BOILER HEATING'); the page stays",ok&&pg);
+    /* ---- (3) what HOME shows ---- */
+    st_home(); reg[40]=612; reg[47]=884; reg[63]=30; sim_run(600); home_model(sim_now);
+    { char e[4][16], u[16]; fmt_fix(u,sizeof u,sv(S_GRINDW),1); snprintf(e[0],16,"%s %s",u,TR(TX_U_G)); fmt_fix(u,sizeof u,sv(S_BREWW),-1); snprintf(e[1],16,"%s %s",u,TR(TX_U_G));
+      fmt_fix(u,sizeof u,sv(S_HOTW),-1); snprintf(e[2],16,"%s %s",u,TR(TX_U_G)); fmt_t10(u,sizeof u,sv(S_STEAMT),0); snprintf(e[3],16,"%s\xC2\xB0",u);
+      int lab=!hm.hint1[0]; for(int k=0;k<4;k++) lab&=!strcmp(hm.alab[k],e[k]);
+      fmt_t10(t1,sizeof t1,612,0); snprintf(t2,sizeof t2,"%s°",t1); lab&=hm.clk&&!strcmp(hm.svv[1],t2);
+      int pr=fabsf(boiler_prog(0)-(612-RDY_BASE10)/(float)(reg[11]-BREW_RDY_BELOW10-RDY_BASE10))<0.01f&&fabsf(boiler_prog(1)-(884-RDY_BASE10)/(float)(steam_rdy10()-RDY_BASE10))<0.01f;
+      printf("       heating: hero '%s' · labels '%s' '%s' '%s' · rings %.2f / %.2f\n",hm.hero,hm.alab[ACT_BREW],hm.alab[ACT_WATER],hm.alab[ACT_STEAM],boiler_prog(0),boiler_prog(1));
+      st_check("HOME while heating: the clock stays the hero, the brew boiler temperature is ONE stat (BREW) and nowhere else (the icons keep their targets, dimmed); the ring = (temp - 20 °C) / (ready point - 20 °C); no hold hint",lab&&pr); }
+    fmt_t10(t1,sizeof t1,reg[11]+BREW_BOIL_OFS10,1); fmt_t10(t2,sizeof t2,reg[11],1); snprintf(b,sizeof b,TR(TX_H_HEATING_TO),t1,t2);
+    st_check("HEATING UP: the sub-line says where the boiler is heading (word 11 + 12.5 °C) and what the coffee gets ('HEATING TO 99.5° · BREWS AT 87.0°')",!strcmp(hm.sub,b));
+    { st_home(); sim_run(600); home_model(sim_now); struct tm lt; clk_now(&lt); char c[24]; fmt_hm(c,sizeof c,lt.tm_hour,lt.tm_min,0);
+      snprintf(b,sizeof b,TR(TX_H_DATE),TR(WD_TX[lt.tm_wday]),lt.tm_mday,TR(TX_MO_JAN+lt.tm_mon));
+      int rc=hm.clk&&!hm.brand&&!strcmp(hm.hero,c)&&!strcmp(hm.label,b)&&!st_has(hm.unit,"C");
+      int64_t kf=clk_fake; clk_fake=0; home_model(sim_now); int rb=hm.brand&&!hm.clk&&!hm.label[0]; clk_fake=kf;
+      reg[40]=612; sim_run(400); home_model(sim_now); int rh=hm.clk&&act.ph==PH_HEAT;
+      reg[35]=1; sim_run(400); home_model(sim_now); rh&=!hm.clk&&!hm.brand&&!strcmp(hm.label,TR(TX_H_BOILER)); reg[35]=0;
+      printf("       ready face: '%s' / '%s' %s\n",hm.clk?"":c,b,"");
+      { char e1[16],t[16]; fmt_t10(t,sizeof t,reg[40],0); snprintf(e1,sizeof e1,"%s°",t); home_model(sim_now);
+        st_check("at rest the stats are the three temperatures: GROUP · BREW (word 40) · STEAM (word 47) — no WEIGHT",hm.sl[0]==TR(TX_ST_GROUP)&&hm.sl[1]==TR(TX_ST_BREWBOILER)&&hm.sl[2]==TR(TX_ST_STEAMBOILER)&&!strcmp(hm.svv[1],e1)); }
+      st_check("READY and HEATING UP: the clock is the hero with the date above it (the small clock at the top steps aside); without a set clock the wordmark; an error keeps the boiler temperature",rc&&rb&&rh); }
+    { st_home(); reg[39]=364; sim_run(200); home_model(sim_now); int early=hm.clk;          /* 0.2 s: not yet */
+      sim_run(600); home_model(sim_now); char e[16]; fmt_fix(e,sizeof e,w_disp(39,sim_now),1);
+      int on=hm.scale&&!hm.clk&&!strcmp(hm.hero,e)&&hm.unit==TR(TX_U_G)&&!strcmp(hm.label,TR(TX_H_SCALE));
+      st_chart_now(); { int lit=0; for(int y=HOME_BRAND_Y-6;y<HOME_BRAND_Y+18;y++) for(int x=CX-60;x<CX+60;x++){ uint32_t p=canvas[y*W+x]; if(((p>>16)&255)>120&&((p>>8)&255)>120) lit++; } on&=lit==0; }   /* no small clock above it */
+      reg[39]=0; sim_run(800); home_model(sim_now); int hold=hm.scale; sim_run(1200); home_model(sim_now); int off=hm.clk&&!hm.scale;
+      st_home(); reg[39]=50; sim_run(250); reg[39]=0; sim_run(3000); home_model(sim_now); int blip=hm.clk&&!hm.scale;
+      printf("       scale face: '%s %s' under '%s'\n",e,TR(TX_U_G),TR(TX_H_SCALE));
+      st_check("something on the scale at rest (36.4 g): after 0.4 s the hero is its weight ('ON THE SCALE'); empty: back to the clock after 1.5 s; a 0.25 s bump does not switch; no small clock at the top meanwhile",early&&on&&hold&&off&&blip); }
+    st_home(); sim_run(600); int g0=!garc.vis; reg[40]=612; sim_run(400); int g1=!garc.vis;
+    st_home(); reg[33]=0x0141; sim_run(800); int g2=garc.vis;
+    st_check("the gauge is hidden at rest (READY and HEATING UP: no boiler arc, no marker) and shown while something runs",g0&&g1&&g2);
+    { st_home(); sim_run(600); st_chart_now(); uint32_t g=canvas[347*W+ACT_X[ACT_GRIND]]&0xFFFFFF, bw=canvas[347*W+ACT_X[ACT_BREW]]&0xFFFFFF;
+      reg[40]=612; sim_run(400); st_chart_now(); uint32_t g2=canvas[347*W+ACT_X[ACT_GRIND]]&0xFFFFFF, bh=canvas[347*W+ACT_X[ACT_BREW]]&0xFFFFFF;
+      printf("       ring tops: grind %06x / %06x (colour %06x) · brew ready %06x, heating %06x\n",g,g2,ph_hi(PH_GRIND)&0xFFFFFF,bw,bh);
+      st_check("GRIND (no boiler) always has the full ring in its colour, like a ready boiler button; the brew ring's top is its colour when ready and amber while heating",
+               g==(ph_hi(PH_GRIND)&0xFFFFFF)&&g2==g&&bw==(ph_hi(PH_EXT)&0xFFFFFF)&&bh==(ph_hi(PH_HEAT)&0xFFFFFF)); }
+    st_check("the readiness ring stays clear of the target text under its icon (>= 6 px) and of the neighbour's ring (>= 6 px)",ACT_LAB_Y-(ACT_Y+RDY_R1)>=6&&(ACT_X[1]-ACT_X[0])-2*RDY_R1>=6);
+    /* ---- (4) the feature page ---- */
+    st_home(); reg[40]=612; sim_run(300); page=PG_BREW; uint32_t c=page_live_text(PG_BREW,a,sizeof a,sim_now);
+    fmt_t10(t1,sizeof t1,reg[40],1); fmt_t10(t2,sizeof t2,reg[42],0); snprintf(b,sizeof b,TR(TX_LV_BREW),t1,t2);
+    st_check("feature page while heating: the live line keeps the temperatures, in amber (the pill below is the heating bar)",!strcmp(a,b)&&c==C_WARN);
+    for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); snprintf(a,sizeof a,TR(TX_B_HEATING),100); float w=text_wf(ACT_ICON[ACT_BREW],F_IC)+10+text_wf(a,F_S);
+        snprintf(b,sizeof b,"[%s] heating bar '%s' (icon + text %.0f px) fits the pill (%d px)",LANG_CODE[lg],a,w,START_W-28); st_check(b,w<=START_W-28); lang_set(kl); }
+    sim_reset(); sim_tick=NULL;
 }
 /* ============================ v6.18: sound (start jingle + per-boiler ready tones; docs/audio.md) ============================ */
 static int st_own_save(int i,int val,ms_t t);
@@ -10000,10 +10148,10 @@ static void st_v617(void){
       int bad=0; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KCON||k==KDL||k==KDV||k==KDF) continue; for(int lg=0;lg<NLANG;lg++){ const char*t=STR[lg][i];
             if(strstr(t,"CONFIG ONLY")||strstr(t,"KUN CONFIG")||strstr(t,"CMD8")||strstr(t,"CONFIG.JSON")||strstr(t,"OR STOP")||strstr(t,"ELLER STOP")||strstr(t,"EST.")){ bad++; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],t); } } }
       printf("       string table: %d ids (v6.16: 449)\n",NSTR);
-      st_check("text: no user-facing string says CONFIG ONLY / CONFIG.JSON / CMD8 / '· OR STOP' / 'EST.' any more; the string table is smaller than v6.16's 449 ids although v6.17 adds pages (v6.18's sound block aside)",bad==0&&NSTR-(TX_DV_SO_DROP-TX_SL_SOUND+1)-(TX_DV_WD_FAULT-TX_ER_E2_SCALE+1)-(TX_ER_E2_NOFLOW-TX_ER_E3_TANK+1)-(TX_PH_BEAN-TX_PH_BEAN+1)-(TX_H_BEAN-TX_G_BEAN+1)-(TX_T_UPD_NEXT-TX_UPD_ROW+1)-(TX_DV_NFC_NOREC-TX_SL_NFC+1)<449);   /* v6.18: the sound feature's own strings (one contiguous block) are not counted; v6.22: nor the water gate's; v6.24: nor the water tank's; v6.25: nor the bean container's (chip + the G/H pair); OTA phase 3: nor SYSTEM › UPDATES' block */
-      st_home(); home_model(sim_now); int one=!strcmp(hm.hint1,TR(TX_C_HINT))&&hm.hint2==NULL&&!strcmp(hm.label,TR(TX_H_BOILER))&&!st_has(hm.label,"\xC2\xB7");
+      st_check("text: no user-facing string says CONFIG ONLY / CONFIG.JSON / CMD8 / '· OR STOP' / 'EST.' any more; the string table is smaller than v6.16's 449 ids although v6.17 adds pages (v6.18's sound block aside)",bad==0&&NSTR-(TX_DV_SO_DROP-TX_SL_SOUND+1)-(TX_DV_WD_FAULT-TX_ER_E2_SCALE+1)-(TX_ER_E2_NOFLOW-TX_ER_E3_TANK+1)-(TX_PH_BEAN-TX_PH_BEAN+1)-(TX_H_BEAN-TX_G_BEAN+1)-(TX_T_UPD_NEXT-TX_UPD_ROW+1)-(TX_DV_NFC_NOREC-TX_SL_NFC+1)-(TX_H_SCALE-TX_MO_JAN+1)<449);   /* v6.18: the sound feature's own strings (one contiguous block) are not counted; v6.22: nor the water gate's; v6.24: nor the water tank's; v6.25: nor the bean container's (chip + the G/H pair); OTA phase 3: nor SYSTEM › UPDATES' block; nor the ready face's date (months + format) */
+      st_home(); home_model(sim_now); int one=!hm.hint1[0]&&hm.hint2==NULL&&hm.clk&&!st_has(hm.label,"\xC2\xB7");   /* READY: the date over the clock */
       reg[33]=0x0141; sim_run(600); home_model(sim_now); fmt_fix(a,sizeof a,sv(S_GRINDW),1); snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a); int g=!strcmp(hm.label,TR(TX_H_DOSE))&&!st_has(hm.label,a)&&!strcmp(hm.sub,b)&&sub_font(&hm)==F_S;
-      st_check("HOME: one hint line; the label is the name of the number only ('BREW BOILER', 'DOSE' — no '· NOW', no repeated target); during an activity the target is said once, in F_S ('STOPS AT 18.5 G')",one&&g); }
+      st_check("HOME: no hint line at rest; the label is the name of the number only ('BREW BOILER', 'DOSE' — no '· NOW', no repeated target); during an activity the target is said once, in F_S ('STOPS AT 18.5 G')",one&&g); }
     /* ---- (9) the icons say what they will do ---- */
     { st_home(); home_model(sim_now); char e[4][16]; char u[16];
       fmt_fix(u,sizeof u,sv(S_GRINDW),1); snprintf(e[0],16,"%s %s",u,TR(TX_U_G)); fmt_fix(u,sizeof u,sv(S_BREWW),-1); snprintf(e[1],16,"%s %s",u,TR(TX_U_G));
@@ -10222,7 +10370,7 @@ static void st_time(const char*dir){
       st_check("HOME top line: \"16:35\" (timemode 1) / \"04:35 P.M.\" (timemode 0); clock not set -> the wordmark",a&&!v); }
     { t=st_pw_home(); sch.on=1; sch.rep=1; sch.hm=390; sch.once_at=0; char h[72]; int v=home_preheat_text(h,sizeof h); char want[72]; snprintf(want,sizeof want,TR(TX_C_PREHEAT),TR(TX_WD_THU),"06:30");
       home_model(t); st_check("HOME hint: a planned pre-heat is shown as the second hint line \"{clock} PRE-HEAT · THU 06:30\" (the next occurrence)",v&&!strcmp(h,want)&&hm.hint2&&!strcmp(hm.hint2,want));
-      sch.on=0; home_model(t); st_check("... no pre-heat: no second line (v6.17: one hint line)",hm.hint2==NULL&&!strcmp(hm.hint1,TR(TX_C_HINT))); }
+      sch.on=0; home_model(t); st_check("... no pre-heat: no second line (and no first one: the readiness rings replace the hold hint)",hm.hint2==NULL&&!hm.hint1[0]); }
     unlink(sched_path); snprintf(sched_path,sizeof sched_path,"%s",keep_sp);
     SET[S_TIMEMODE].val=keep_tm; SET[S_TZ].val=keep_tz; SET[S_DST].val=keep_dst; clk_fake=PV_CLK; settings_load();
 }
@@ -10889,8 +11037,8 @@ static void st_result(void){
       int lay=x-SR_X_HIT>=110&&x+SR_X_HIT<=370+4&&hypotf((float)(x-CX),(float)(SR_X_Y-CY))+SR_X_HIT<RSAFE;
       st_check("the ✕ next to the chip: hit within 21 px (44 px touch circle), not beside it; inside the round screen; the four icons stay touch targets (TAP = page, HOLD = start)",f0&&f1&&f2&&ic&&lay); }
     { int n0=wq.n, k0=txq_len; tap(sres.xcx,SR_X_Y); sim_run(400); home_model(sim_now);
-      st_check("✕ dismisses: no result, HOME is the live READY view (chip READY, boiler hero) — display only, no frame queued",
-               !sres.on&&!sres.vis&&!hm.res&&sres.n_dismiss==1&&sres.last_clear==SRC_DISMISS&&hm.chip==ph_name(PH_READY)&&hm.unit!=TR(TX_U_G)&&wq.n==n0&&txq_len==k0); }
+      st_check("✕ dismisses: no result, HOME is the live READY view (chip READY; the cup is still on the scale -> the scale face, else the clock) — display only, no frame queued",
+               !sres.on&&!sres.vis&&!hm.res&&sres.n_dismiss==1&&sres.last_clear==SRC_DISMISS&&hm.chip==ph_name(PH_READY)&&(hm.scale||hm.clk)&&wq.n==n0&&txq_len==k0); }
     pv_shot(); sim_run(2000); tap(sres.xcx,SR_X_Y); sim_run(100); home_model(sim_now);
     st_check("✕ inside the old 8 s DONE window goes straight to READY (not to the live DONE with idle ≈BAR / FLOW)",!sres.on&&act.ph==PH_READY&&hm.chip==ph_name(PH_READY));
     /* (4) steam after the shot ADDS a line; while it runs the live view + STOP take over */
@@ -11797,7 +11945,7 @@ static int selftest(const char*cfgsrc){
         for(int i=0;i<3;i++) LAY(text_wf(TR(cp[i][0]),F_XS)+text_wf(TR(cp[i][1]),F_XS)+12,236,"chart captions (field 236)",TR(cp[i][0]));
         for(int i=0;i<3;i++) LAY(text_wf(TR(cp[i][0]),F_XS)+text_wf(TR(TX_C_RAW),F_XS)+12,236,"chart caption + RAW tag (v6.9)",TR(TX_C_RAW));
         /* v6.11: the hint lines in the empty chart field (field HINT_W, 4 px margin on each side) — every text that can appear there */
-        { static const short hl[]={TX_C_HINT,TX_C_DIAGREF,TX_G_RO,TX_G_BUSY,TX_G_WAIT,TX_G_NOCFG,TX_G_OOR};
+        { static const short hl[]={TX_C_DIAGREF,TX_G_RO,TX_G_BUSY,TX_G_WAIT,TX_G_NOCFG,TX_G_OOR};
           for(size_t i=0;i<sizeof hl/sizeof hl[0];i++) LAY(text_wf(TR(hl[i]),F_XS),HINT_W-8,"chart hint (field 304, v6.11)",TR(hl[i]));
           char eb[96]; snprintf(eb,sizeof eb,TR(TX_C_ERRCODE),"E3"); LAY(text_wf(eb,F_XS),HINT_W-8,"chart hint (field 304, v6.11)",eb); } }
       for(int k=0;k<4;k++){ LAY(text_wf(TR(STOP_BTN[k]),stop_font(1)),STOP_PILL1_W-28,"STOP button (v6.17: pill 216, F_M)",TR(STOP_BTN[k]));
@@ -11922,8 +12070,9 @@ static int selftest(const char*cfgsrc){
       st_check("the file cannot be written: the language applies anyway (this session), warning in a toast, DIAGNOSE source = not saved",ui_lang==LANG_DA&&lang_src==LS_SESSION&&view==V_MAIN&&!strcmp(toast.msg,STR[LANG_DA][TX_T_LANG_NOFILE])&&access(nodir,F_OK)!=0);
       { int ok=1; for(int lg=0;lg<NLANG;lg++){ lang_set(lg); settings_load(); UL_PREP(); static_dirty=1; force_all=1; ui_frame(tn+100);
             const char*g=act_guard(ACT_BREW,tn+100); ok&=(g==NULL); reg[35]=1; ok&=!strcmp(err_text(),STR[lg][TX_ER_E2_BREW])&&!strcmp(ph_name(PH_ERROR),STR[lg][TX_PH_ERROR]); reg[35]=0;
-            home_model(tn+100); ok&=!strcmp(hm.sl[2],STR[lg][TX_ST_WEIGHT])&&!strcmp(hm.label,STR[lg][TX_H_BOILER]); }
-        st_check("live lookup everywhere: phase name, error text, HOME label and stat labels follow the language without a restart",ok); }
+            home_model(tn+100); { struct tm lt; clk_now(&lt); char d[64]; snprintf(d,sizeof d,STR[lg][TX_H_DATE],STR[lg][WD_TX[lt.tm_wday]],lt.tm_mday,STR[lg][TX_MO_JAN+lt.tm_mon]);
+              ok&=!strcmp(hm.sl[1],STR[lg][TX_ST_BREWBOILER])&&!strcmp(hm.sl[2],STR[lg][TX_ST_STEAMBOILER])&&!strcmp(hm.label,d); } }
+        st_check("live lookup everywhere: phase name, error text, HOME label (READY: the date) and stat labels follow the language without a restart",ok); }
       snprintf(lang_path,sizeof lang_path,"%s",keepl); lang_src=keeps; lang_set(base_lang); strcpy(cfg_path,kcfg); strcpy(cfg_bakdir,kbak); toast.dur=0; view=V_MAIN; sel=-1; page=PG_HOME; }
     mock_boot_b(root); boot_refresh();
     strcpy(cfg_bakdir,keepbak);    mock_boot_b(root); boot_refresh();
@@ -11947,6 +12096,7 @@ static int selftest(const char*cfgsrc){
     st_v611();
     st_v617();
     st_v618(dir);                      /* v6.18 */
+    st_ready();                        /* boiler readiness */
     st_v619();                         /* v6.19 */
     st_v620();                         /* v6.20 */
     st_v622();                         /* v6.22 */
@@ -12028,7 +12178,7 @@ int main(int argc,char**argv){
 
     sim_reset(); view=V_SPLASH; ui_start=sim_now; sim_run(900); dump(out,"00_splash");
     sim_reset(); sim_run(1500); dump(out,"01_home_ready");
-    sim_reset(); reg[40]=612; reg[41]=612; reg[42]=431; reg[47]=884; sim_run(1500); dump(out,"02_home_heating");
+    sim_reset(); reg[40]=612; reg[41]=612; reg[42]=431; reg[47]=884; reg[62]=60; reg[63]=30; sim_run(1500); dump(out,"02_home_heating");
     sim_reset(); sim_run(400); sim_tick=tick_grind; sim_t0=sim_now; sim_run(6600); dump(out,"03_home_grind");
     sim_reset(); sim_run(400); sim_tick=tick_brew; sim_t0=sim_now; sim_run(4200); dump(out,"04_home_brew_pre");
     sim_run(15300); dump(out,"05_home_brew_ext");
@@ -12245,6 +12395,16 @@ int main(int argc,char**argv){
       unlink(pre_path); memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap);
 #undef PV_NFC
     }
+    /* boiler readiness: the rings around the boiler icons, the blocked start, the feature page's heating bar */
+    sim_reset(); reg[40]=990; reg[47]=1080; reg[63]=60; sim_run(1500); dump(out,"147_home_brew_ready_steam_heating");
+    sim_reset(); reg[40]=612; reg[42]=431; reg[47]=884; reg[62]=60; reg[63]=30; page=PG_BREW; sim_run(600); dump(out,"148_page_brew_heating");
+    sim_reset(); reg[47]=884; reg[63]=30; page=PG_STEAM; sim_run(600); dump(out,"149_page_steam_heating");
+    sim_reset(); reg[40]=612; reg[42]=431; reg[47]=884; reg[62]=60; reg[63]=30; sim_run(1500);
+    ui_touch(TE_DOWN,210,372,sim_now); sim_run(800); ui_touch(TE_UP,210,372,sim_now); sim_run(300); dump(out,"150_home_start_blocked_heating");
+    sim_reset(); reg[33]=0x4121; reg[24]=0; reg[44]|=1; sim_run(1500); dump(out,"151_home_wand_steam_rings_dimmed");   /* the wand steams: no STOP, the icons stay — every ring dimmed */
+    sim_reset(); SET[S_TIMEMODE].val=0; sim_run(1500); dump(out,"152_home_ready_12h"); settings_load();
+    sim_reset(); clk_fake=0; sim_run(1500); dump(out,"153_home_ready_no_clock"); clk_fake=PV_CLK;
+    sim_reset(); reg[39]=2504; sim_run(1500); dump(out,"154_home_scale_cup");   /* a 250.4 g cup on the scale at rest */
     return 0;
 }
 #endif

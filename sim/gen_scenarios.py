@@ -64,14 +64,39 @@ SCENARIOS.append(base(
      {"kind": "word", "word": 36, "t": 6, "window": 3, "value": 0},
      {"kind": "sim_log", "assert": "no_writes_between", "t0": 1, "t1": 11.5,
       "except_subs": [0, 1, 112]},
-     {"kind": "point", "t": 6, "point": [240, 8], "color": [98, 222, 168], "tol": 30},
-     # v6.5-scenarios: merakiplus's gauge arc (r 207-221) in the phase gradient — not
-     # the reference client's page band. Ref oracle: sim_ui_profile-ref.json.
-     {"kind": "point", "t": 6, "point": [240, 20], "color": [61, 163, 130], "tol": 30},
+     # boiler readiness: no gauge at rest (the arc r 207-221 is gone, the background shows) —
+     # the icons' readiness rings (r 23-26, on top at y 347) are full in each feature's colour (grind: always).
+     # Ref oracle: sim_ui_profile-ref.json.
+     {"kind": "point", "t": 6, "point": [240, 26], "color": [8, 9, 13], "tol": 20},
+     {"kind": "point", "t": 6, "point": [150, 347], "color": [174, 228, 112], "tol": 30},
+     {"kind": "point", "t": 6, "point": [210, 347], "color": [255, 142, 68], "tol": 30},
+     {"kind": "point", "t": 6, "point": [270, 347], "color": [70, 216, 230], "tol": 30},
+     {"kind": "point", "t": 6, "point": [330, 347], "color": [198, 152, 255], "tol": 30},
      # v6.5-scenarios: dark vignette background w/ white hero text (the phase is
      # shown in ring/chip/gauge) — not the reference client's phase-filled circle.
      {"kind": "region", "t": 6, "rect": [200, 200, 80, 80],
       "color": [32, 36, 42], "tol": 20}]))
+
+# ---------------------------------------------------------------- boiler readiness
+# Cold boilers (the v6.18 heat model): a start whose boiler is not ready is BLOCKED by act_guard — a toast
+# names the boiler, no start word is sent. Brew + water wait for word 40 >= word 11 - 2.0 °C (the chip's
+# READY point), steam for word 63 = 100. Once the brew boiler is ready the same brew start goes through.
+# (The state log's toast "text" is always the Danish string; "shown" is the UI language's.)
+SCENARIOS.append(base(
+    "boiler_heating_blocks_start", "Cold boilers: brew + steam starts BLOCKED until their boiler is ready; then the brew starts", 34,
+    [sim_ev(0.5, {"type": "boilers", "e": 700, "s": 900, "e_rate": 10.0, "s_rate": 3.0}),
+     snap(2.5, "heating"),
+     ui(3, "action", name="brew"),
+     ui(6, "action", name="steam"),
+     snap(20, "brew_ready_steam_heating"),
+     ui(21, "action", name="brew"), snap(25, "brewing")],
+    [{"kind": "phase_hold", "t0": 1.5, "t1": 14, "value": "HEAT", "min_ratio": 0.9},
+     {"kind": "toast", "t": 3.6, "window": 1.0, "contains": "BRYGKEDLEN VARMER OP"},
+     {"kind": "toast", "t": 6.6, "window": 1.0, "contains": "DAMPKEDLEN VARMER OP"},
+     {"kind": "word_hold", "word": 22, "t0": 1, "t1": 20, "min": 0, "max": 0},
+     {"kind": "word_hold", "word": 24, "t0": 1, "t1": 34, "min": 0, "max": 0},
+     {"kind": "phase", "t": 20, "window": 1, "value": "READY"},
+     {"kind": "phase", "t": 24, "window": 1.5, "value": "PRE"}]))
 
 # ---------------------------------------------------------------- sleep→wake
 SCENARIOS.append(base(

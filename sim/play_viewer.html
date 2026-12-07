@@ -124,6 +124,10 @@
         <button id="btn-cool">Cool brew boiler</button>
         <button id="btn-hot">Hot (model off)</button>
       </div>
+      <div class="row">
+        <button id="btn-cup">Cup on scale (250 g)</button>
+        <button id="btn-empty">Empty scale</button>
+      </div>
       <div id="audiolog" style="max-height:110px;overflow-y:auto;font-size:12.5px"></div>
     </div>
     <div class="card">
@@ -627,6 +631,8 @@ $("btn-closed").onclick = ()=>post("/api/link",{state:"closed"});
 $("btn-cold").onclick = ()=>post("/api/boilers",{e:550,s:700,e_rate:30,s_rate:24});
 $("btn-cool").onclick = ()=>post("/api/boilers",{e:650,e_rate:30});
 $("btn-hot").onclick = ()=>post("/api/boilers",{e:997,s:1300,model:false});
+$("btn-cup").onclick = ()=>post("/api/scale",{g:250.4});
+$("btn-empty").onclick = ()=>post("/api/scale",{g:0});
 $("btn-put").onclick = async ()=>{ await post("/api/nfc",{tag:$("nfctag").value}); poll(); };
 $("btn-lift").onclick = async ()=>{ await post("/api/nfc",{tag:null}); poll(); };
 $("btn-tap").onclick = async ()=>{ await post("/api/nfc",{tag:null}); await new Promise(r=>setTimeout(r,800));

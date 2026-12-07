@@ -3,6 +3,42 @@
 All notable changes to Meraki+. Details (with evidence, frames and test figures) are in
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
+## Unreleased — boiler readiness
+**Every button that needs a boiler shows whether that boiler is ready, and waits for it.** Display and guard only: no new
+frame, the same ready points as the stock UI. Built on v6.26. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) §27.
+### On the machine
+- Boiler buttons fill as they heat
+- Starts wait for their boiler
+- At rest: big clock, three temps
+- No hold-progress rings or fills
+### Changed
+- **Readiness rings:** BREW and WATER (brew boiler) and STEAM (steam boiler) have a ring on the icon's edge — amber and
+  filling while the boiler heats (the icon and its target dimmed; each temperature is shown once, in the stats); full in the feature's
+  colour when ready.
+  GRIND (no boiler) always has the full ring; while something else runs the rings are dimmed. The ring stays 7 px clear of
+  the text under it and 8 px of its neighbour.
+- **Starts wait for their boiler:** a hold on BREW / WATER / STEAM (or HOLD TO START, or HOLD·STEAM during a brew) while the
+  boiler heats sends nothing and says *BREW BOILER HEATING* / *STEAM BOILER HEATING*. Ready = the stock UI's: brew boiler ≥
+  BREW TEMP − 2.0 °C (the chip's HEATING UP → READY point), steam heat stage word 63 = 100. On the feature page HOLD TO
+  START is an amber heating bar (*HEATING · 63 %*) and the live line keeps its temperatures, in amber.
+- **HOME at rest has no gauge:** the arc and its marker are only shown while something runs (and on a result). The sub-line
+  explains the boiler: *HEATING TO 99.5° · BREWS AT 87.0°* while heating, *BREWS AT 87.0°* when ready — the controller holds
+  the boiler at BREW TEMP + 12.5 °C ([docs/water-dosing-compat.md](docs/water-dosing-compat.md) §1.5). The hint line *HOLD =
+  START · TAP = SETTINGS* is gone (the rings say it).
+- **READY and HEATING UP are a standby face:** the clock is the hero, the date above it, *BREWS AT 87.0°* (heating: *HEATING TO
+  99.5° · BREWS AT 87.0°*) below; the small clock at the top steps aside. Without a set clock the wordmark. Sleep, error, bean
+  container and offline keep the boiler temperature. Put something on the scale and the hero becomes its weight (*ON THE
+  SCALE*, ≥ 2.0 g for 0.4 s); empty it and the clock returns after 1.5 s. The chart field is empty at rest (no dashed
+  baseline, no maintenance-pulse ticks); hints and the chart during activities stay. The stats at rest are the three
+  temperatures, GROUP · BREW · STEAM (before: GROUP · STEAM · WEIGHT).
+- **No hold progress:** the ring that filled around a held icon and the fill of HOLD TO START / HOLD·STEAM are gone — the
+  finger covers them. The sub-line still says what the hold will do; STOP appears when the start is accepted.
+### Tests
+- UI self-test section *boiler readiness* (14 checks: the guard's ready points, nothing sent while heating, labels and rings,
+  the sub-line, no gauge at rest, the clock face, the scale face, the rest stats, ring clearance, the heating bar in both
+  languages); scenario `boiler_heating_blocks_start`;
+  `idle` checks the rings instead of the rest gauge; previews 155–162.
+
 ## [Unreleased]
 
 - **Manual hot water:** HOME shows the dispensed weight when the controller includes the cup in its reading.

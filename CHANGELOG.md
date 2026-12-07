@@ -5,7 +5,7 @@ All notable changes to Meraki+. Details (with evidence, frames and test figures)
 
 ## Unreleased — boiler readiness
 **Every button that needs a boiler shows whether that boiler is ready, and waits for it.** Display and guard only: no new
-frame, the same ready points as the stock UI. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) §27.
+frame, the same ready points as the stock UI. Built on v6.26. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) §27.
 ### On the machine
 - Boiler buttons fill as they heat
 - Starts wait for their boiler
@@ -37,22 +37,57 @@ frame, the same ready points as the stock UI. Not yet verified on a machine. Det
 - UI self-test section *boiler readiness* (14 checks: the guard's ready points, nothing sent while heating, labels and rings,
   the sub-line, no gauge at rest, the clock face, the scale face, the rest stats, ring clearance, the heating bar in both
   languages); scenario `boiler_heating_blocks_start`;
-  `idle` checks the rings instead of the rest gauge; previews 147–154.
+  `idle` checks the rings instead of the rest gauge; previews 155–162.
 
-## Unreleased — CoffeeSense NFC read
-**Tap an existing CoffeeSense tag: its recipe is set and its bean card appears — like the original UI, read-only, with
-no key material in this repository.** Not yet verified on a machine. Details: [docs/nfc-plan.md](docs/nfc-plan.md)
-(§13 — what is implemented, the hardware test plan) and [docs/ui-guide.md](docs/ui-guide.md) §26.
+## [6.26] — 2026-12-03
+**Results that stay, CoffeeSense tags with the bean on HOME, and updates from the machine's own screen.**
+**Hardware status:** tested on a machine by the maintainer (reported 2026-12-03). Individual results of the hardware plans
+([docs/nfc-plan.md](docs/nfc-plan.md) §13.3, §14.6; [docs/ota-plan.md](docs/ota-plan.md) phase 3) are not recorded here.
 ### On the machine
+- Results stay until you close them
 - Tap a CoffeeSense tag: recipe set
-- Bean card: name, origin, flavours
-- NFC TAGS setting: on, ask or off
-- Tags are only read, never written
-### Added
+- Bean on HOME, grind and roast date
+- Signed updates from the screen
+
+### The bean: background, grind range, roast date
+**A tapped CoffeeSense bean now lives on HOME: its picture, its name, a way out, and a card that helps set the grinder for
+its age.** Writing a roast date to a tag and reading it back is confirmed on a Gen 1 machine (2026-12-02).
+Details: [docs/ui-guide.md](docs/ui-guide.md) §26 and
+[docs/nfc-plan.md](docs/nfc-plan.md) §14.
+#### Added
+- **HOME with a bean:** the picture the tag names, read at run time from the stock UI's own image directory (never shipped,
+  never written), behind the whole screen with a soft shadow; light text gets a dark edge. A pill with the bean's name: tap = the
+  card, ✕ = leave the bean (before: only CLEAR on the card). A missing or unreadable picture = the plain background.
+- **The grinder on the bean card:** the GRIND page's ruler with the tag's recommended size (*TAG 12*), the
+  bean's range as a window and the instruction (*2 FINER*,
+  *3 COARSER*, *IN RANGE*) live from word 37. After a tap the card stays open while the dial is outside the range. The range
+  depends on the age of the beans; it is a rule of thumb, not a calibration. The window is on the GRIND page too. Nothing
+  is sent to the controller.
+- **Roast date per tag:** three wheels (day, month, year), starting on today when there is no date. SAVE TO TAG keeps it
+  on the machine and writes it to the tag; ONLY NOW keeps it only while the bean is active. On the tag it is one 16-byte record in block 1 of sector 0, which neither the stock UI nor the
+  CoffeeSense writer uses.
+#### Changed
+- **The NFC helper writes exactly one block, only on SAVE TO TAG.** The write goes only to block 1,
+  only to the tag with the same UID and recipe, only when blocks 1 and 2 are empty or block 1 is ours, and is read back.
+  The recipe (sectors 1–15), sector trailers and block 0 have no write path; the chip-model test aborts on any other write
+  command (docs/nfc-plan.md §14).
+- **The bean card** of a tag with a grind number has CLEAR | DONE; the elevation · process · type · roast line gave way to the
+  ruler there (the plain card still has it).
+#### Tests
+- UI self-test +17 checks (range, live card, date wheels, SAVE / refused / timed-out tag write, pill, PNG decoder incl. 4000 mutated
+  files, background, EN/DA fit for every age), `tests/test_nfc.py` `t_roast`, scenario `coffeesense_bean_grind` with the
+  real helper, previews 147–154.
+
+### CoffeeSense tags
+**Tap an existing CoffeeSense tag: its recipe is set and its bean card appears — like the original UI, with no key
+material in this repository. The recipe on a tag is never changed.** Tested on a machine by the
+maintainer. Details: [docs/nfc-plan.md](docs/nfc-plan.md)
+(§13 — what is implemented, the hardware test plan) and [docs/ui-guide.md](docs/ui-guide.md) §26.
+#### Added
 - **`merakiplus_nfc`** (new helper, static ARMv7, shipped in every release directory): reads MIFARE Classic 1K tags on
-  the reader at `/dev/i2c-1` (0x3F) **read-only** — key A `FFFFFFFFFFFF`, blocks 4–29 without the sector trailers, one
-  authentication per sector; the source contains no write, value-block or trailer command, and a chip-model test fails
-  on any such byte. Base64 → AES-128-CBC → the 17-field JSON, normalized and sanitized. It only touches the reader while
+  the reader at `/dev/i2c-1` (0x3F) — key A `FFFFFFFFFFFF`, blocks 4–29 without the sector trailers, one
+  authentication per sector; the source contains no value-block or trailer command, its only write is the roast date
+  record in block 1 (*The bean*, above), and a chip-model test fails on any other such byte. Base64 → AES-128-CBC → the 17-field JSON, normalized and sanitized. It only touches the reader while
   the stock UI is stopped or absent (checked before every session), resets the chip every session, reads gpio0 but
   never writes it, and reports each tag once per arrival.
 - **Key handling:** the payload key is looked up **at run time, by symbol name**, in the stock program already on the
@@ -72,23 +107,19 @@ no key material in this repository.** Not yet verified on a machine. Details: [d
 - **Tests:** `tests/test_nfc.py` (helper: AES/Base64/JSON vectors, 31 fixtures, key provider incl. negatives, the
   daemon against a chip model, key-secrecy scan), UI self-test section (23 checks, incl. `config.json` unchanged), eight
   `coffeesense_*` simulator scenarios (three run the real helper against the chip model end to end), previews 141–146.
-### Fixed
+#### Fixed
 - **First tap after a restart was ignored** (found in the hardware test): after the UI (re)started with a stored tag
   recipe, the first tap of that same tag was read but showed no bean card; only the second tap worked. The UI treated
   *any* first tag event after the start as "resting at start". Now the helper marks a tag that is already on the reader
   at its first poll (`"rest":1`) and only that one is ignored (nfc-plan §5.7); every real tap shows the card. Regression
   tests: UI self-test, `test_nfc.py`, scenarios `coffeesense_restart_first_tap` / `coffeesense_restart_resting`.
-### Not in this change (later phases)
-- Bean-card backgrounds from the machine's image directory (1d), a tag sound, the HOME bean pill, presets, own NDEF
-  cards. Switching to the original UI does not push the stock values first (its own next block write does).
+#### Not in this change (later phases)
+- A tag sound, presets, own NDEF cards. Switching to the original UI does not push the stock values first (its own next block write does).
 
-## Unreleased — OTA phase 3 on-device fetch
+### Updates on the machine (OTA phase 3)
 **Updates from the machine's own screen: SYSTEM › UPDATES (opt-in, default off, signed releases only).**
-Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Phase 3 — implemented).
-### On the machine
-- Updates from GitHub, on the screen
-- Signed releases only, you decide
-### Added
+Tested on a machine by the maintainer. Details: [docs/ota-plan.md](docs/ota-plan.md) (Phase 3 — implemented).
+#### Added
 - **SYSTEM › UPDATES** (row below DIAGNOSTICS): CHECK NOW asks GitHub for the newest signed release (manifest +
   signature + these notes only, nothing on flash); the install view shows the notes and offers AT NEXT START (the
   launcher starts it at the next power-on) or INSTALL NOW (exec-reload once the machine is idle). The download starts
@@ -112,16 +143,11 @@ Not yet verified on a machine. Details: [docs/ota-plan.md](docs/ota-plan.md) (Ph
   subsection (1–4 bullets, ≤ 36 ASCII characters), published as the signed asset `notes.txt`; hygiene, release.yml
   and sign_release.py refuse a release without it.
 
-## Unreleased — persistent shot result (issue #15)
+### Persistent result (issue #15)
 **The result of every activity (grind, brew, hot water, steam) stays on the screen until you close it.** Display only:
-no UART frame, frame-policy rule, guard or config write changed. Not yet verified on a machine. Details:
+no UART frame, frame-policy rule, guard or config write changed. Tested on a machine by the maintainer. Details:
 [docs/ui-guide.md](docs/ui-guide.md) §24.
-### On the machine
-- Grind/shot/water/steam results stay
-- Close a result with the X
-- Steam/water after a shot add a line
-- Next grind, shot or sleep clears it
-### Changed
+#### Changed
 - **The DONE view after a shot is now a frozen, persistent shot result** on HOME: chip *DONE · 16:34* /
   *FÆRDIG · 16:34* with a round ✕ (44 px touch area), the yield as the big number, *DONE IN 28.9 S · 1:2.0*, the
   shot's own pressure/weight curve, *DOSE · ≈BAR · BREW TEMP*, and the ring = yield vs. target. The four activity
@@ -138,12 +164,12 @@ no UART frame, frame-policy rule, guard or config write changed. Not yet verifie
   *WATER 9.0 S* / *VAND 9.0 S* (blue) is added in the third stat field. Steam that ends during the brew is attached to
   the shot. A wand purge shorter than 5 s changes nothing. Without a shot result, a steam or hot-water run replaces the
   previous result with its own. A grind / brew / water status glitch shorter than 0.6 s is ignored.
-### Added
+#### Added
 - SIM state JSON `result` {…, kind shot/grind/water/steam, weight, size, manual, boiler}, layout target
   `result_close`; scenarios `shot_result_persistent`, `shot_result_steam_line`, `shot_result_water_line`,
   `shot_result_dismiss`, `shot_result_next_clears`, `shot_result_grind`, `shot_result_water`,
   `shot_result_steam_alone`; UI self-test section *issue #15 persistent result*; previews 119–131.
-### Verification
+#### Verification
 - UI self-test **631 / 0** EN and DA (648 / 0 after merging with OTA phase 3), also as a 32-bit ARM binary (ARMv7
   container); the section has 28 checks. It caught 7 mutants in the first round, and the generalisation to all four
   activities adds 13 more, all killed (no grind capture, water always/never a line, steam line on any result, no
@@ -151,8 +177,13 @@ no UART frame, frame-policy rule, guard or config write changed. Not yet verifie
   grind timeout). Scenarios: persistent 31, steam_line 23, water_line 26, dismiss 18, next_clears 26, grind 32, water
   29, steam_alone 27 checks; full E2E **62/62 EN and 62/62 DA** locally (no retries), quick 5/5; `sim/selftest.py`
   204/0; switcher, launcher, `test_upd` 145/145, installer all pass; hygiene + bin/ drift OK (official zig 0.17.1;
-  only `merakiplus`, `merakiplus_sim_arm` and the two host SIMs changed, version string still 6.25). Not yet verified
-  on a machine.
+  only `merakiplus`, `merakiplus_sim_arm` and the two host SIMs changed, version string then still 6.25).
+
+### Verification of the release build
+- UI self-test **689 / 0** EN and DA, quick E2E 5/5, `sim/selftest.py` 208/0, `test_nfc.py` 206/206, `test_ota_fetch.py` 80/80,
+  `test_upd.py` 156/156, launcher (144 power-cut states), switcher and installer all pass; hygiene + bin/ drift OK
+  (official zig 0.17.1). The full E2E suite (English UI) runs in CI (`merge-gate`).
+- Against the last development build only the version string and comments in `src/merakiplus.c` changed.
 
 ## [6.25] — 2026-11-26
 **Grinder: the measured grind size as a ruler, and a bean container message instead of *ASLEEP*.** Both are display-only

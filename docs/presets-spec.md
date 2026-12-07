@@ -259,7 +259,8 @@ Rules:
 * At most one `[tag]` block (§4.6). `d`, `bt`, `bw` are the layer, in config units and validated like preset values; a
   missing one means the tag's value was not usable (in the example the tag's 84 °C maps below the BREW TEMP range, so
   there is no `bt` line). `src` identifies the tag payload it came from (nfc-plan §5.7). The `c.` lines are the bean card
-  exactly as the tag gave it, after sanitizing: single-line text of at most 64 bytes each, used for display only.
+  exactly as the tag gave it, after sanitizing: single-line text of at most 64 bytes each, used for display only. Two of
+  them are Meraki+'s own: `c.uid` (the tag's UID, 8 or 14 hex digits) and `c.rd` (the roast date as a unix day).
 * The list is shown in file order. "Move up/down" is a later option; no ordering field is needed.
 * The same short keys are used on Meraki+'s own NDEF cards (§7). One parser serves both.
 * The optional tag-link map lives in a **separate** file, `/new_customer/merakiplus/nfc`
@@ -295,8 +296,8 @@ Tags carry **no secrets**. Anyone can read them with a phone, and a UID can be c
 recipe. It can never start the machine, and every value passes the same range check and frame policy as a manual SAVE.
 
 **Target tags:** NFC Forum Type 2, i.e. NTAG213 (144 B user area), NTAG215 (504 B) or NTAG216 (888 B). Stock's vendor cards
-are MIFARE Classic 1K with an encrypted vendor payload. Meraki+ reads those read-only (phase 1) and **never writes
-MIFARE Classic**, so a vendor card cannot be damaged.
+are MIFARE Classic 1K with an encrypted vendor payload. Meraki+ **never writes their recipe**; the only thing it can
+write there is the roast date record in block 1, on the user's command (nfc-plan §14).
 
 **NDEF message, in order:**
 

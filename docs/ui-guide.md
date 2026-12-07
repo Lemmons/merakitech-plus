@@ -19,7 +19,7 @@ HOME ─ icon, tap ─► GRIND / BREW / WATER / STEAM   (live line · that feat
      ─ icon, hold ► starts the activity (650 ms)
      ─ gear ──────► SYSTEM ─ DISPLAY · SOUND · CLOCK · SCHEDULE · STOCK UI (sections, one open at a time)
      │                     ├ DIAGNOSTICS ─► DIAGNOSTICS
-     │                     └ UPDATES ─► CHECK NOW ─► the install view (unreleased, OTA phase 3, §25)
+     │                     └ UPDATES ─► CHECK NOW ─► the install view (v6.26, OTA phase 3, §25)
      └ error / offline hint, tap ─► DIAGNOSTICS
 ```
 
@@ -33,7 +33,7 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 | **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT, BREW TEMP, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · HOLD TO START |
 | **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · HOLD TO START. **v6.22:** on a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
 | **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · HOLD TO START |
-| **SYSTEM** | the gear | *MERAKI+ V6.18.1* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (unreleased, §25). Closed: 6 rows; the first five as in v6.17, UPDATES one short scroll below. A tap on a header opens it (and closes the other) |
+| **SYSTEM** | the gear | *MERAKI+ V6.18.1* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (v6.26, §25). Closed: 6 rows; the first five as in v6.17, UPDATES one short scroll below. A tap on a header opens it (and closes the other) |
 | **DIAGNOSTICS** | SYSTEM's last row, or a tap on HOME's error / offline hint | STATUS, BOOT · SLOT · SWITCHER, NET, GRAPH (smooth / raw), PRESSURE · ESTIMATE, RAW COUNTERS, POWER BUTTON, TIME · SCHEDULE, SOUND (v6.18), ABOUT — scrolls vertically. Its chevron returns to where it was opened from |
 
 A feature page's live line turns **amber and names the reason** when a start is not possible (*NO
@@ -467,7 +467,7 @@ stays *OFFLINE*, and only then reads bit 8 clear as the new **BEAN** phase.
   putting it back returns READY. SIM: `bean_tank` switch event in `sim/mcu_sim.py` (idle work_sta recomputed from
   it), scenario `bean_container_missing`, UI self-test section `st_bean` (EN + DA). Gen 2: not verified yet.
 
-## 24. Persistent shot result (unreleased, issue #15)
+## 24. Persistent shot result (v6.26, issue #15)
 
 Before, the DONE view after a shot lasted 8 s, showed the **idle machine's live** stat fields (≈BAR 0.7, FLOW 0) and
 was gone as soon as anything else ran — steaming milk during or after the shot replaced it with the steam's DONE.
@@ -516,7 +516,7 @@ until you close it. The hero number and the stats follow the activity: a shot sh
   `shot_result_water_line`, `shot_result_dismiss`, `shot_result_next_clears`, `shot_result_grind`,
   `shot_result_water`, `shot_result_steam_alone`; UI self-test section *issue #15 persistent result*; previews 119–131.
 
-## 25. Updates on the display (unreleased, OTA phase 3)
+## 25. Updates on the display (v6.26, OTA phase 3)
 
 *SYSTEM › UPDATES* (the row below DIAGNOSTICS; its value is the installed version, or *V6.26 NEW* / *V6.26 READY* /
 *42 %*). **Nothing is contacted until you tap CHECK NOW.** Details and the security design: [ota-plan.md](ota-plan.md)
@@ -533,18 +533,20 @@ FAILED*, *UPDATE REJECTED: SIGNATURE*, *OLDER VERSION REFUSED*, *DOWNLOAD DAMAGE
 *NOT WHILE THE MACHINE IS BUSY*, *V6.26 STARTS AT NEXT START*, *STARTING V6.26*. INSTALL NOW returns to HOME and the
 new version starts as soon as the machine is idle; AT NEXT START at the next power-on. Previews 132–140.
 
-## 26. CoffeeSense tags (unreleased)
+## 26. CoffeeSense tags (v6.26)
 
 Machines with the NFC reader (an RC522-compatible reader on the display board) read the **CoffeeSense tags** made for the
 original UI — vendor and roaster tags, and tags written with the generators described in
-[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). Tags are **only read, never written**. Details and the key
-handling: [nfc-plan.md](nfc-plan.md) §5, §6 and §13.
+[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). The recipe on a tag is **only read, never changed**; the one thing
+Meraki+ can write is a roast date, when you tap SAVE (below). Details and the key handling:
+[nfc-plan.md](nfc-plan.md) §5, §6, §13 and §14.
 
 * **Tap a tag** (machine idle): dose, brew temperature and yield are set like the original UI sets them, and the
-  **bean card** opens — name, roaster, origin, flavours, elevation · process · type · roast, the recipe
-  (*18.8 G → 36 G · 93° (SET 88.0°)* — a tag's temperature is 5 °C above the BREW TEMP value it sets, exactly as on
-  stock) and *GRINDER 12* (a recommendation; the grinder is never changed). It closes after 8 s. A value the BREW / GRIND
-  editor could not set is **skipped, not clamped** (*TEMP 85° · OUT OF RANGE, NOT SET*).
+  **bean card** opens — name, roaster, origin, flavours, the recipe (*18.8 G → 36 G · 93° (SET 88.0°)* — a tag's temperature
+  is 5 °C above the BREW TEMP value it sets, exactly as on stock), the grinder ruler with the bean's range, the roast date,
+  **CLEAR** (leave the bean) and **DONE**. It closes by itself 8 s after the dial is in range; while the dial is outside the
+  range it stays open. A tag without a grind number has the plain card (with elevation · process · type · roast). A value the
+  BREW / GRIND editor could not set is **skipped, not clamped** (*TEMP 85° · OUT OF RANGE, NOT SET*).
 * **Once per tap:** a tag left on the reader is not applied again, so your later edits stay. Lift it and tap again to
   re-apply. During a shot (or while an editor is open) the reader is not polled; a tap that arrives anyway gives
   *BUSY · TAP THE TAG AGAIN*. After a restart, the stored recipe's tag still lying on the reader does nothing; the
@@ -554,11 +556,28 @@ handling: [nfc-plan.md](nfc-plan.md) §5, §6 and §13.
 * **SYSTEM › COFFEESENSE** (shown when a reader answers): **NFC TAGS** = *APPLY ON TAP* (default, like stock) /
   *ASK FIRST* (the card opens with APPLY; nothing is set before you tap it) / *OFF* (the reader is not used).
   **BEAN CARD** shows the active tag recipe with **CLEAR** (back to your own values).
+* **HOME with a bean:** the picture the tag names (the stock UI's own image on the machine) fills the background, a
+  little darker in the middle; the text has a dark edge so that it can be read on any picture. A pill in the chart area carries the bean's name: **tap it** for the card, **tap its ✕** to leave the bean
+  (the same as CLEAR). The pill gives way to a live curve or a result.
+* **Set the grinder on the card:** the GRIND page's ruler. The tab above the scale is the dial now, the green tab
+  below it (*TAG 12*) is the size the tag recommends, the green window is the range for the beans' age. And what to do: *2 FINER →*,
+  *← 3 COARSER*, *IN RANGE ✓*. Turn the dial on the bean container; the marker follows. The grinder is only read, never
+  changed. Tab and window are on the GRIND page too while the bean is active.
+* **The range** starts from the tag's recommended size and depends on the age of the beans: a little coarser while they are
+  fresh, finer and wider as they get older; without a roast date the tag's size ± 2. It is a rule of thumb, not a
+  calibration: adjust by taste.
+* **Roast date:** the button under the ruler opens three wheels (day, month, year). They start on today when there is no date
+  yet; a date in the future becomes the last one that fits (on 2 December, day 20 = 20 November). **SAVE TO TAG**
+  keeps it on the machine and writes it to the tag. **ONLY NOW** keeps it on the machine only, until you leave the bean or tap
+  another one; the tag, and a date already on it, stay as they are (and count again at the next tap). Closing without either
+  stores nothing. SAVE TO TAG writes if the tag is on the reader or comes back within a minute (*HOLD THE TAG TO THE READER* →
+  *ROAST DATE SAVED ON THE TAG*). A tag whose spare block is already used by something else, or is write-protected, is
+  left alone (*ROAST DATE SAVED HERE, NOT ON TAG*). A new bag on a rewritten tag starts without a date.
 * Messages: *TAG NOT READABLE* (a MIFARE tag without a CoffeeSense recipe, or a read error), *UNSUPPORTED TAG* (other
   tags, bank cards), *NO TAG KEY · SEE DIAGNOSTICS*, *TAG NOT APPLIED* (the controller did not confirm; nothing changed).
 * **DIAGNOSTICS › NFC · COFFEESENSE:** the reader (*READY · 0x92*, *NO READER*, *GPIO0 OFF*, *STOCK UI ACTIVE*), the tag
   key's source and state (*STOCK · FOUND*, *… · OK* after the first good tag — never the key itself), the last tag,
-  counters and the active recipe. Previews 141–146.
+  counters and the active recipe. Previews 141–154.
 
 ## 27. Boiler readiness (unreleased)
 

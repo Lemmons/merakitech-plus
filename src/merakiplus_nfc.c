@@ -1,9 +1,9 @@
-/* merakiplus_nfc — read-only CoffeeSense tag reader for Meraki+ (docs/nfc-plan.md §4–§6).
+/* merakiplus_nfc — CoffeeSense tag reader for Meraki+ (docs/nfc-plan.md §4–§6, §14).
  *
  * A small helper process, started by the UI (merakiplus) from its release directory. It owns everything that touches
  * the NFC reader and everything that touches the payload key; the UI only ever receives decoded, normalized fields.
  *
- *   merakiplus (UI) --stdin: "poll on|off", "diag", "quit"--> merakiplus_nfc --/dev/i2c-1 @0x3F--> reader <-> tag
+ *   merakiplus (UI) --stdin: "poll on|off", "roast …", "diag", "quit"--> merakiplus_nfc --/dev/i2c-1 @0x3F--> reader <-> tag
  *                   <--stdout: one JSON event per line------
  *
  *   merakiplus_nfc              daemon (above). Starts with polling OFF.
@@ -11,10 +11,13 @@
  *   merakiplus_nfc decode FILE  decodes a .mct dump, a 1024-byte raw dump or the 320-byte payload like a tap would
  *   merakiplus_nfc --selftest   AES / Base64 / JSON / normalization / ELF key-provider unit tests
  *
- * READ-ONLY. This program has no tag write path: it sends only WUPA, anticollision/SELECT (CL1, CL2), HLTA, MIFARE
- * Classic authentication with key A and READ (0x30). There is no function that could send a MIFARE write, an Ultralight
- * write, a value-block command or a trailer update; tests/test_nfc.py runs the driver against a chip model that aborts on
- * any such command byte.
+ * ONE WRITE. The recipe (sectors 1..15) is only ever read. The one thing this program can write is Meraki+'s own 16-byte
+ * record in block 1 (sector 0, never read or written by the stock UI or the CoffeeSense writer; §14): the roast date, and
+ * only after the UI's "roast" command, i.e. a tap on SAVE. ext_put() has the block number as a constant; it runs only on
+ * the tag with the commanded UID and payload, and only when blocks 1 and 2 are blank or block 1 already holds our record
+ * (a MAD or anything else is left alone). The write is read back. There is no Ultralight write, no value-block command, no
+ * trailer update and no key change; tests/test_nfc.py runs the driver against a chip model that aborts on any write
+ * command other than "block 1, authenticated to sector 0".
  *
  * KEY. The CoffeeSense payload key is not in this repository and never will be. It is looked up at run time, by symbol
  * name, in the stock program that is already on the owner's machine (§6.2), kept in this process's memory only and
@@ -447,9 +450,10 @@ static void jstr(char*o,size_t cap,const char*s){       /* JSON string body: onl
     size_t n=0; for(;*s&&n+3<cap;s++){ if(*s=='"'||*s=='\\') o[n++]='\\'; o[n++]=*s; } o[n]=0;
 }
 /* rest=1: the tag was already on the reader at the helper's first poll (resting at start, nfc-plan §5.7), not a tap */
-static void emit_cs(const char*uid,uint32_t pid,const CsNorm*c,int rest){
-    char b[1600]; size_t n=0;
-    n+=(size_t)snprintf(b+n,sizeof b-n,"{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"%s\",\"pid\":\"%08x\",%s\"cs\":{",uid,pid,rest?"\"rest\":1,":"");
+static void emit_cs(const char*uid,uint32_t pid,const CsNorm*c,int rest,const char*ext,int rd){   /* ext: sector 0 (NULL = not read); rd: our roast date, unix day */
+    char b[1600], x[40]=""; size_t n=0;
+    if(ext) snprintf(x,sizeof x,rd>0?"\"ext\":\"%s\",\"rd\":%d,":"\"ext\":\"%s\",",ext,rd);
+    n+=(size_t)snprintf(b+n,sizeof b-n,"{\"ev\":\"tag\",\"kind\":\"cs\",\"uid\":\"%s\",\"pid\":\"%08x\",%s%s\"cs\":{",uid,pid,rest?"\"rest\":1,":"",x);
     int first=1;
     for(int k=0;k<4;k++) if(c->has[k]){ n+=(size_t)snprintf(b+n,sizeof b-n,"%s\"%s\":%ld",first?"":",",FNAME[k],c->num[k]); first=0; }
     for(int k=F_N1;k<NF;k++){ char e[150]; jstr(e,sizeof e,c->t[k]); n+=(size_t)snprintf(b+n,sizeof b-n,"%s\"%s\":\"%s\"",first?"":",",FNAME[k],e); first=0; }
@@ -539,7 +543,7 @@ static int rx_crc_ok(const uint8_t*r,int n){ if(n<3) return 0; uint16_t c=crc_a(
 
 /* outcome of one session */
 enum { S_NOTAG=0, S_RESTING, S_TAG_CS, S_TAG_ERR, S_TAG_OTHER, S_GONE_MID, S_RETRY, S_EBUS, S_ENOBUS, S_EVER, S_PROBED };
-typedef struct { uint8_t uid[10]; int uidn; uint8_t sak; int err; uint32_t pid; CsNorm cs; } TagRes;
+typedef struct { uint8_t uid[10]; int uidn; uint8_t sak; int err; uint32_t pid; CsNorm cs; int ext, rd; } TagRes;   /* ext/rd: sector 0, our record */
 static struct { int64_t polls, sessions, reads, errs; const char*last; int chip; } D={0,0,0,0,"-",0};
 
 static void uid_hex(const uint8_t*u,int n,char*o){ for(int i=0;i<n;i++) sprintf(o+2*i,"%02X",u[i]); o[2*n]=0; }
@@ -593,6 +597,68 @@ static int classic_read(TagRes*t,uint8_t out[PAYLOAD_N],int*err){
     }
     return 0;
 }
+/* Meraki+'s record in block 1 (docs/nfc-plan.md §14), 16 bytes: "MK+" | version 1 | payload CRC-32 (LE) | roast date as days
+ * since 2020-01-01 (LE, 0 = none) | 4 reserved (0) | CRC_A of bytes 0..13 (LE). The payload CRC ties the date to the recipe
+ * it was saved for: a tag rewritten with another coffee does not keep the old bag's date. */
+#define EXT_BLK   1
+#define EXT_EPOCH 18262                /* 2020-01-01 as days since 1970-01-01 */
+enum { EXT_NONE=0, EXT_BLANK, EXT_OURS, EXT_OTHER };
+static const char*const EXT_NAME[4]={"none","blank","ours","other"};
+static void ext_make(uint8_t b[16],uint32_t pid,int day){
+    memset(b,0,16); b[0]='M'; b[1]='K'; b[2]='+'; b[3]=1;
+    for(int i=0;i<4;i++) b[4+i]=(uint8_t)(pid>>(8*i));
+    int d=day>EXT_EPOCH&&day-EXT_EPOCH<=0xFFFF?day-EXT_EPOCH:0; b[8]=(uint8_t)d; b[9]=(uint8_t)(d>>8);
+    uint16_t c=crc_a(b,14); b[14]=(uint8_t)c; b[15]=(uint8_t)(c>>8);
+}
+/* our own record: 1 (day = 0 when it has no date or belongs to another payload, or when it is damaged / a newer version) */
+static int ext_ours(const uint8_t b[16],uint32_t pid,int*day){
+    *day=0; if(b[0]!='M'||b[1]!='K'||b[2]!='+') return 0;
+    uint16_t c=crc_a(b,14);
+    if(b[3]==1&&b[14]==(uint8_t)c&&b[15]==(uint8_t)(c>>8)&&rd32(b+4)==pid){ int d=b[8]|b[9]<<8; if(d) *day=d+EXT_EPOCH; }
+    return 1;
+}
+static int blk_read(int blk,uint8_t out[16]){          /* 0 ok, else PC_* */
+    uint8_t f[2]={0x30,(uint8_t)blk}, r[20]; int rb=0; int n=tx_crc(f,2,r,sizeof r,&rb);
+    if(n<0) return n;
+    if(n!=18||!rx_crc_ok(r,18)) return PC_ERR;
+    memcpy(out,r,16); return 0;
+}
+static int sec0_auth(const TagRes*t){
+    uint8_t a[12]={0x60,EXT_BLK}; memcpy(a+2,KEY_A_DEFAULT,6); memcpy(a+8,t->uid+t->uidn-4,4);
+    return pcd_com(C_MFAUTH,a,12,0,NULL,0,NULL)>=0&&(R(R_STATUS2)&0x08)&&!bus_err;
+}
+/* what sector 0 holds. Never fails the tap: without access it is EXT_NONE. Leaves sector 0 authenticated when not EXT_NONE. */
+static void ext_get(TagRes*t){
+    uint8_t b1[16],b2[16]; t->ext=EXT_NONE; t->rd=0;
+    if(!sec0_auth(t)||blk_read(EXT_BLK,b1)||blk_read(EXT_BLK+1,b2)) return;
+    if(ext_ours(b1,t->pid,&t->rd)){ t->ext=EXT_OURS; return; }
+    int z=1; for(int i=0;i<16;i++) if(b1[i]||b2[i]) z=0;
+    t->ext=z?EXT_BLANK:EXT_OTHER;
+}
+static int ack(const uint8_t*f,int n){ uint8_t r[4]={0}; int rb=0; int k=tx_crc(f,n,r,sizeof r,&rb); return k<0?k:(k==1&&rb==4&&(r[0]&0x0F)==0x0A)?1:0; }
+/* the only write in this program: rec -> block 1. 1 = read back identical, 0 = refused (write-protected), <0 = PC_* (try again) */
+static int ext_put(const uint8_t rec[16]){
+    static const uint8_t cmd[2]={0xA0,EXT_BLK}; uint8_t chk[16];
+    int k=ack(cmd,2); if(k<=0) return k;
+    k=ack(rec,16); if(k==0) return 0;
+    if(k==PC_BUS) return k;
+    k=blk_read(EXT_BLK,chk); if(k) return k;                                       /* a lost ACK does not matter: the read-back decides */
+    return memcmp(chk,rec,16)?PC_ERR:1;
+}
+/* the pending "roast" command. It waits for its tag; done = an outcome to report after the session */
+static struct { int on, tries, done, day; const char*err; uint32_t pid; uint8_t uid[10]; int uidn; } Q;
+#define Q_TRIES 4
+static int q_match(const TagRes*t){ return Q.on&&!Q.done&&t->uidn==Q.uidn&&!memcmp(t->uid,Q.uid,(size_t)Q.uidn); }
+static void q_end(const char*err){ Q.done=1; Q.err=err; }
+static void q_run(TagRes*t){                                                        /* tag selected, payload read: t->pid is current, t->ext from ext_get */
+    if(t->pid!=Q.pid){ q_end("pid"); return; }
+    if(t->ext==EXT_OTHER){ q_end("other"); return; }
+    int k=PC_ERR;
+    if(t->ext!=EXT_NONE){ uint8_t rec[16]; ext_make(rec,Q.pid,Q.day); k=ext_put(rec); }
+    if(k==1){ t->ext=EXT_OURS; t->rd=Q.day; q_end(NULL); return; }
+    if(k==0){ q_end("ro"); return; }
+    if(++Q.tries>=Q_TRIES) q_end(t->ext==EXT_NONE?"auth":"write");
+}
 static void session_end(int selected){
     if(selected) hlta();
     clrbits(R_STATUS2,0x08);                                                     /* Crypto1 off */
@@ -619,7 +685,15 @@ static int session(int probe,const TagRes*rest,TagRes*t){
             int id=identify(t,1); sel=id==1;
             if(id==0) rc=S_NOTAG;
             else if(id<0) rc=id==PC_BUS?S_EBUS:S_RETRY;
-            else if(rest&&rest->uidn==t->uidn&&!memcmp(rest->uid,t->uid,(size_t)t->uidn)) rc=S_RESTING;
+            else if(rest&&rest->uidn==t->uidn&&!memcmp(rest->uid,t->uid,(size_t)t->uidn)){
+                rc=S_RESTING;
+                if(q_match(t)&&sak_classic(t->sak)){                                  /* "roast" for the resting tag: re-read, then write */
+                    uint8_t raw[PAYLOAD_N]; int err=0;
+                    if(classic_read(t,raw,&err)==0){ t->pid=crc32_ieee(raw,PAYLOAD_N); ext_get(t); q_run(t); }
+                    else if(++Q.tries>=Q_TRIES) q_end("write");
+                    wipe(raw,sizeof raw);
+                }
+            }
             else {                                                                 /* an arrival: a full read */
                 D.reads++;
                 if(!sak_classic(t->sak)) rc=S_TAG_OTHER;
@@ -634,7 +708,7 @@ static int session(int probe,const TagRes*rest,TagRes*t){
                     else {
                         t->pid=crc32_ieee(raw,PAYLOAD_N);
                         int de=cs_decode(raw,&t->cs);
-                        if(de==DE_OK) rc=S_TAG_CS; else { rc=S_TAG_ERR; t->err=10+de; }
+                        if(de==DE_OK){ rc=S_TAG_CS; ext_get(t); if(q_match(t)) q_run(t); } else { rc=S_TAG_ERR; t->err=10+de; }
                     }
                     wipe(raw,sizeof raw);
                 }
@@ -713,12 +787,26 @@ static void tick(int probe){
     case S_NOTAG: if(++G.empty>=2&&G.have){ G.have=0; emit("{\"ev\":\"gone\"}"); } break;
     case S_RESTING: G.empty=0; break;
     case S_GONE_MID: G.empty=0; G.have=0; break;                                 /* pulled away mid-read: no event, a later tap is an arrival */
-    case S_TAG_CS: emit_cs(u,t.pid,&t.cs,rest); D.last="ok"; G.have=1; G.cur=t; G.empty=0; break;
+    case S_TAG_CS: emit_cs(u,t.pid,&t.cs,rest,EXT_NAME[t.ext],t.rd); D.last="ok"; G.have=1; G.cur=t; G.empty=0; break;
     case S_TAG_ERR: D.last=tag_err_name(t.err); D.errs++; emit("{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"%s\",\"err\":\"%s\"}",u,D.last); G.have=1; G.cur=t; G.empty=0; break;
     case S_TAG_OTHER: D.last="other"; emit("{\"ev\":\"tag\",\"kind\":\"other\",\"uid\":\"%s\",\"sak\":\"%02X\"}",u,t.sak); G.have=1; G.cur=t; G.empty=0; break;
     default: break;
     }
+    if(Q.on&&Q.done){
+        if(Q.err) emit("{\"ev\":\"wr\",\"ok\":0,\"err\":\"%s\"}",Q.err); else emit("{\"ev\":\"wr\",\"ok\":1,\"rd\":%d}",Q.day);
+        memset(&Q,0,sizeof Q);
+    }
     wipe(&t,sizeof t);
+}
+/* "roast <UID hex> <payload id> <unix day>": write the roast date (0 = none) to that tag, now or at its next arrival.
+ * "roast off": forget it. A malformed command changes nothing. */
+static void roast_cmd(const char*a){
+    if(!strcmp(a,"off")){ memset(&Q,0,sizeof Q); return; }
+    char u[21],p[9]; int day=-1,end=0;
+    if(sscanf(a,"%20[0-9A-F] %8[0-9a-f] %d%n",u,p,&day,&end)!=3||a[end]||strlen(p)!=8||(strlen(u)!=8&&strlen(u)!=14)||day<0||(day&&day<=EXT_EPOCH)||day>EXT_EPOCH+0xFFFF) return;
+    memset(&Q,0,sizeof Q); Q.uidn=(int)strlen(u)/2; Q.day=day; Q.pid=(uint32_t)strtoul(p,NULL,16);
+    for(int i=0;i<Q.uidn;i++){ char h[3]={u[2*i],u[2*i+1],0}; Q.uid[i]=(uint8_t)strtoul(h,NULL,16); }
+    Q.on=1;
 }
 #ifdef MERAKIPLUS_NFC_FAKE
 /* TEST build only: transceive arbitrary bytes (hex) to the chip model, so tests/test_nfc.py can show that the model
@@ -763,6 +851,7 @@ static int daemon_main(void){
                 *nl=0; char*c=lb; size_t cl=strlen(c); while(cl&&(c[cl-1]=='\r'||c[cl-1]==' ')) c[--cl]=0;
                 if(!strcmp(c,"poll on")){ if(!G.poll){ G.poll=1; G.next=now_ms(); } }
                 else if(!strcmp(c,"poll off")) G.poll=0;
+                else if(!strncmp(c,"roast ",6)) roast_cmd(c+6);
                 else if(!strcmp(c,"diag")) emit_diag();
                 else if(!strcmp(c,"quit")) g_quit=1;
 #ifdef MERAKIPLUS_NFC_FAKE
@@ -806,7 +895,7 @@ static int decode_main(const char*path){
     key_init();
     uint8_t raw[PAYLOAD_N]; if(!load_payload(path,raw)){ fprintf(stderr,"merakiplus_nfc: cannot read %s as a tag dump\n",path); return 2; }
     CsNorm c; int de=cs_decode(raw,&c); uint32_t pid=crc32_ieee(raw,PAYLOAD_N);
-    if(de==DE_OK) emit_cs("00000000",pid,&c,0);
+    if(de==DE_OK) emit_cs("00000000",pid,&c,0,NULL,0);
     else emit("{\"ev\":\"tag\",\"kind\":\"classic\",\"uid\":\"00000000\",\"err\":\"%s\"}",DE_NAME[de]);
     wipe(&K,sizeof K);
     return 0;

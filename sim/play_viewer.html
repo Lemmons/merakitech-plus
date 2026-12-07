@@ -149,6 +149,25 @@
       </div>
       <table class="state"><tbody id="statetab"></tbody></table>
     </div>
+    <div class="card" id="nfccard">
+      <h2>NFC tag &amp; grinder dial</h2>
+      <div class="row">
+        <span class="lbl">Tag</span>
+        <select id="nfctag" style="max-width:340px"></select>
+        <button id="btn-tap" class="primary">Tap (2 s)</button>
+        <button id="btn-put">Put on reader</button>
+        <button id="btn-lift">Lift</button>
+        <span class="pill" id="p-nfc">reader: …</span>
+      </div>
+      <div class="row">
+        <span class="lbl">Grinder dial</span>
+        <span style="font-size:12px;color:var(--dim)">coarse 30</span>
+        <input type="range" id="dial" min="1" max="30" value="15" style="width:260px;direction:rtl">
+        <span style="font-size:12px;color:var(--dim)">1 fine</span>
+        <b id="dialval">15</b>
+      </div>
+      <div id="beanstat" style="font-size:12.5px;color:var(--dim)"></div>
+    </div>
     <div class="grid2">
       <div class="card">
         <h2>Activities</h2>
@@ -372,6 +391,17 @@ function render(){
     ["client t", s.t_ms!=null?(s.t_ms/1000).toFixed(1)+" s":"–"],
   ];
   $("statetab").innerHTML = rows.map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>").join("");
+  // NFC tag + bean
+  const nf = SNAP.nfc, un = s.nfc;
+  if (nf && !$("nfctag").options.length) nf.tags.forEach(t=>{
+    const o=document.createElement("option"); o.value=t.id; o.textContent=t.label; $("nfctag").appendChild(o); });
+  ["btn-tap","btn-put","btn-lift"].forEach(i=>$(i).disabled=!nf);
+  pill("p-nfc", nf ? "on reader: "+(nf.on||"nothing")+(un?" · helper "+un.state:"") : "no helper (./build.sh host)", nf&&nf.on?"ok":"");
+  if (un && un.bean){ const be=un.bean;
+    $("beanstat").textContent = un.layer ? "Bean: "+un.layer.name+" · age "+(be.age<0?"not set":be.age+" days")+
+      (be.range[1] ? " · range "+be.range.join("-")+" · "+(be.off?Math.abs(be.off)+(be.off>0?" finer":" coarser"):"in range") : " · no grind number")+
+      " · picture "+be.bg+(be.tag_write?" · roast date waits for the tag":"") : "No bean active"; }
+  if (s.regs && s.regs["37"]!=null && document.activeElement!==$("dial")){ $("dial").value=s.regs["37"]; $("dialval").textContent=s.regs["37"]; }
   // v6.18: audio events (the UI's own log, newest first) — the SIM plays nothing, it reports what the speaker would get
   const au = s.audio;
   $("audiostat").textContent = au ? ("mode "+au.mode+" · ready tones "+["off","brew","steam","both"][au.ready_mask]+" · vol "+au.vol+
@@ -603,6 +633,12 @@ $("btn-cool").onclick = ()=>post("/api/boilers",{e:650,e_rate:30});
 $("btn-hot").onclick = ()=>post("/api/boilers",{e:997,s:1300,model:false});
 $("btn-cup").onclick = ()=>post("/api/scale",{g:250.4});
 $("btn-empty").onclick = ()=>post("/api/scale",{g:0});
+$("btn-put").onclick = async ()=>{ await post("/api/nfc",{tag:$("nfctag").value}); poll(); };
+$("btn-lift").onclick = async ()=>{ await post("/api/nfc",{tag:null}); poll(); };
+$("btn-tap").onclick = async ()=>{ await post("/api/nfc",{tag:null}); await new Promise(r=>setTimeout(r,800));
+  await post("/api/nfc",{tag:$("nfctag").value}); poll(); await new Promise(r=>setTimeout(r,2000)); await post("/api/nfc",{tag:null}); poll(); };
+$("dial").oninput = e=>{ $("dialval").textContent=e.target.value; post("/api/dial",{value:Number(e.target.value)}); };
+$("dial").onchange = e=>e.target.blur();
 $("ack").onchange = e=>post("/api/ack",{profile:e.target.value});
 $("btn-wand").onclick = async ()=>{
   // toggles based on the last known wand state in the log

@@ -215,10 +215,12 @@ why CI's drift check failed for the v6.17 binaries (built with Homebrew's zig) u
 reproducible file with the official toolchain (`switcher`, `tinj_hold`, `keyinj` changed only in `.comment`).
 Note that a zig cache shared with a Homebrew zig of the same version can hand its objects to the official
 zig: use a separate `ZIG_GLOBAL_CACHE_DIR`. `tests/hygiene.py` rejects Homebrew-built files in `bin/`. The Linux SIM build (`-target x86_64-linux-musl
--static -s`) is reproducible the same way. CI enforces this on every push and PR
-(`tests/check_bins.py`): the committed `bin/` must be byte-identical to fresh builds of these ten
-reproducible targets (including the trimmed `grab_shim.so`, see below), so a source change without a `bin/`
-rebuild fails CI. Only `merakiplus_sim-macos-arm64` (Mach-O is not bit-reproducible) is excluded from that
+-static -s`) is reproducible the same way. `bin/` is rebuilt **once per release, in the release PR**
+(`tools/pin_bins.py` copies the builds and updates every checksum); feature and fix PRs do not touch it, so between
+releases these files are the last release's builds and may lag the source. `tests/check_bins.py` enforces the
+reproducibility whenever `bin/` changes (CI is strict for a change to `bin/` or a `VERSION` bump, and only reports
+otherwise) and `release.yml` runs it strictly before every draft: the committed `bin/` must be byte-identical to fresh
+builds of these ten reproducible targets (including the trimmed `grab_shim.so`, see below). Only `merakiplus_sim-macos-arm64` (Mach-O is not bit-reproducible) is excluded from that
 check; `tests/hygiene.py` still md5-gates every file in `bin/`.
 
 GitHub releases are built by `.github/workflows/release.yml` as **drafts**: a push to `main` that bumps

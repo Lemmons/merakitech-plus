@@ -184,7 +184,8 @@ git checkout "$(git describe --tags --abbrev=0 origin/main)"   # the latest rele
 (Replace `192.168.1.50` with your display's address.) The installer is **signed by default**: it installs only files
 that match the maintainer's signed release manifest, so install from a release tag as above — a checkout of `main`
 between releases is a development build and is refused unless you pass `--allow-unsigned`
-([Security and OTA](#security-and-ota)). **Make sure the machine is idle** — no brewing,
+([Security and OTA](#security-and-ota)); its `bin/` still holds the last release's binaries, so build and pin it
+yourself first (CONTRIBUTING.md, item 4). **Make sure the machine is idle** — no brewing,
 steaming, grinding or hot water — while you install. The installer asks before it changes anything.
 
 **What the installer does, step by step:**

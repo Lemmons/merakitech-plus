@@ -35,9 +35,12 @@ their agents' PRs with `gh pr merge --admin` once `merge-gate` is green; see
 A feature, fix or tooling PR **never claims a release version**. `VERSION` in `tools/merakiplus.py` and
 `MERAKIPLUS_VERSION` in `src/merakiplus.c` stay at the last released version, and its `CHANGELOG.md` entry goes under
 `## [Unreleased]` — with a `### On the machine` subsection of 1–4 ultrashort bullets (≤ 36 ASCII characters; what
-an owner sees on the display before installing; see §3). If such a PR changes a shipped binary, `bin/` is rebuilt with the unchanged version string (so the
-drift check stays green); the release PR assigns the version later. Between releases the commits on `main` are
-therefore not installable without `--allow-unsigned` — they are development builds.
+an owner sees on the display before installing; see §3). Such a PR **does not touch `bin/`**, even when it changes a
+shipped binary's source: the release PR rebuilds and pins every binary once (§3), so concurrent PRs never collide on
+binaries and checksums. CI's `bin/` drift check is therefore a report for these PRs and strict only for a change that
+touches `bin/` or bumps `VERSION`. Between releases `bin/` on `main` holds the last release's builds and lags the
+source; the commits are development builds — to run one, build it (`./build.sh`, official zig 0.17.1), pin it locally
+(`python3 tools/pin_bins.py`) and install with `--allow-unsigned`.
 
 ## 3. The release PR
 
@@ -52,7 +55,10 @@ A release is an ordinary PR that additionally:
   SYSTEM › UPDATES before INSTALL. They are published as the release asset `notes.txt` (covered by the signed
   manifest). `tests/hygiene.py` (CI), `release.yml` (`release_notes.py --device`) and `sign_release.py` refuse a
   release without valid ones,
-- for device changes, commits the rebuilt `bin/` with updated checksums (official zig 0.17.1, see CONTRIBUTING.md).
+- rebuilds `bin/` from the release source — official zig 0.17.1 with its own, cold `ZIG_GLOBAL_CACHE_DIR`, `./build.sh`
+  plus the Linux and macOS SIM builds — and runs `python3 tools/pin_bins.py`, which copies them into `bin/` and updates
+  `bin/MD5SUMS`, `BIN_MD5` + `BIN_SHA256` and `bin/README.md`'s table; adds the provenance paragraph to `bin/README.md`.
+  CI checks it strictly (the PR changes `bin/` and `VERSION`), and `release.yml` checks it again before the draft.
 
 **Merging it is the maintainer's approval to build the release; publishing it is the maintainer's signature.** A PR
 that bumps the version must not be merged by anyone else.

@@ -97,7 +97,7 @@ passed ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 
 | Job | Runs for | What |
 |---|---|---|
-| `build + quick tests` | every PR and push | hygiene (vendor files, personal data, checksums), device + host builds, `bin/` drift check, UI self-test, simulator self-test, quick E2E, gesture switcher, launcher, signed manifests, installer/revert |
+| `build + quick tests` | every PR and push | hygiene (vendor files, personal data, checksums), device + host builds, `bin/` drift check (strict only when the PR changes `bin/` or bumps `VERSION`, else a report), UI self-test, simulator self-test, quick E2E, gesture switcher, launcher, signed manifests, installer/revert |
 | `full E2E gate` | PRs that touch **code**: `src/`, `sim/`, `boot/`, `build.sh` or `ci.yml` | all E2E scenarios against the English UI |
 
 A docs-only PR therefore needs only the quick gate; a code PR also needs the full E2E suite to be green.
@@ -113,10 +113,15 @@ The full suite also runs weekly and on request (`workflow_dispatch` with `full_e
    real machine — which model/firmware).
 3. Open the pull request against `main`. It is merged when `merge-gate` is green **and** a maintainer
    has approved it. If `main` moves on, update your branch (merge or rebase `main` into it).
-4. If you change the binaries in `bin/`, describe how they were built and update `bin/MD5SUMS`
-   **and** `BIN_MD5` + `BIN_SHA256` in `tools/merakiplus.py` (CI checks that they match). Build `bin/` with the **official**
-   zig 0.17.1 tarball from ziglang.org (not a distribution package such as Homebrew's) and its own
-   `ZIG_GLOBAL_CACHE_DIR`; only then are the files byte-identical to CI's fresh builds. The sounds in `audio/` are generated:
+4. **Do not rebuild `bin/` in a feature or fix PR.** The binaries are rebuilt once per release, in the release PR
+   ([docs/release-process.md](docs/release-process.md) §3); between releases `bin/` holds the last release's builds
+   and lags the source on purpose, so concurrent PRs do not collide on binaries and checksums. To run an unreleased
+   build on your own machine, build it yourself: `./build.sh` with the **official** zig 0.17.1 tarball from
+   ziglang.org (not a distribution package such as Homebrew's) and its own `ZIG_GLOBAL_CACHE_DIR`, then
+   `python3 tools/pin_bins.py` (copies the builds into `bin/` and updates `bin/MD5SUMS`, `BIN_MD5` + `BIN_SHA256` in
+   `tools/merakiplus.py` and `bin/README.md`), and install with `--allow-unsigned` — without committing `bin/`. A PR that
+   does change `bin/` (the release PR) is checked strictly: every reproducible file must be byte-identical to CI's
+   fresh builds. The sounds in `audio/` are generated:
    change `tools/gen_audio.py`, run it, and update `AUDIO_MD5` + `AUDIO_SHA256` in `tools/merakiplus.py`. Never commit
    audio or video files you did not make (no vendor `.mp3`/`.mp4`; `tests/hygiene.py` refuses them).
 5. Update `CHANGELOG.md` and the relevant documentation.

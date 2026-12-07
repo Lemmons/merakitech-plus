@@ -84,7 +84,8 @@ jobs:
           if [ -f changed.txt ]; then
             echo "changed files:"; sed 's/^/  /' changed.txt
             if grep -Eq "$CODE_RE" changed.txt; then code=true; fi
-            if grep -q '^bin/' changed.txt; then bins=strict; fi
+            # a binary or its checksum list changed (bin/README.md is documentation: editing it alone is not a rebuild)
+            if grep '^bin/' changed.txt | grep -qvx 'bin/README.md'; then bins=strict; fi
             if grep -qx 'tools/merakiplus.py' changed.txt &&
                [ "$(git show "$base:tools/merakiplus.py" | grep -m1 '^VERSION *=')" != "$(grep -m1 '^VERSION *=' tools/merakiplus.py)" ]; then
               bins=strict

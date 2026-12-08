@@ -43,6 +43,12 @@ frame, the same ready points as the stock UI. Built on v6.26. Not yet verified o
 
 - **Manual hot water:** HOME shows the dispensed weight when the controller includes the cup in its reading.
   The live display, curve and result use the same zero while AUTO and the raw readings keep using the controller scale.
+### Fixed
+- **CONFIG MISSING · START BLOCKED on a machine that had just been reset or set up.** The stock UI creates some `config.json` keys
+  only when it first needs them; on a fresh machine `autoHotWaterTarget` was absent, so every brew, grind and steam start was
+  blocked. Meraki+ now creates that one key with the stock default (3600) when the config is a valid stock-UI file (it has the
+  `init` marker), with the usual `config.json.orig` / `.bak` backups and log line. A missing brew parameter, an unreadable file
+  and `MERAKIPLUS_READONLY=1` behave as before (blocked / nothing written).
 
 ## [6.26] — 2026-12-03
 **Results that stay, CoffeeSense tags with the bean on HOME, and updates from the machine's own screen.**

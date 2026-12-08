@@ -31,7 +31,7 @@
 ### 1.1 Config reading (boot)
 * `configfileOpen` [0xd0ac4]: returns immediately if the global cJSON tree (`0x1acedc`) ≠ NULL; otherwise `fopen("/customer/config.json","r")` → `fread` → `cJSON_Parse`. **The file is only read once, at boot.**
 * `model_data_init` [0xcef40]: reads all config fields into model globals **and** mirror words (see the table in §1.3). Called by `app_init` [0xd90bc] **before** `fuart_thread` is started.
-* `getNumber(key, default, &out)` [0xd0eec]: if a field is missing → it is created with the default **and the file is rewritten** (`configFileClose`). I.e. even a read can add missing fields.
+* `getNumber(key, default, &out)` [0xd0eec]: if a field is missing → it is created with the default **and the file is rewritten** (`configFileClose`). I.e. even a read can add missing fields. Meraki+ mirrors this for ONE key only, `autoHotWaterTarget` (flag `SF_MKDEF`): created with the stock default 3600 at load when the config carries the stock `init` marker; every other missing machine-bound key still blocks starts (`NO CONFIG`).
 
 ### 1.2 Config writing (immediate)
 * `setXxx(v)` → `setNumber(key, v)` [0xd0fa4] → `cJSON_ReplaceItemInObject` (or `AddItemToObject` if new) → `configFileClose` [0xd0c40] → `fopen("w")` (persistent fd `0x1aced8`) → `cJSON_Print` → `fseek(0)/ftruncate(0)/fwrite/fflush/fsync`.

@@ -742,16 +742,25 @@ static void fsync_dir(const char*filepath){
     char d[256]; snprintf(d,sizeof d,"%s",filepath); char*s=strrchr(d,'/'); if(!s) return; if(s==d) s[1]=0; else *s=0;
     int fd=open(d,O_RDONLY); if(fd>=0){ fsync(fd); close(fd); }
 }
-/* returns 1 on success; on failure config.json is unchanged and cfg_err is set */
-static int cfg_set_int(const char*key,int newv){
+/* returns 1 on success; on failure config.json is unchanged and cfg_err is set.
+ * add=1: a MISSING top-level key is appended after the last member (cJSON_Print layout, like the stock
+ * setNumber/AddItemToObject); add=0: a missing key is an error ("field missing"). */
+static int cfg_put_int(const char*key,int newv,int add){
     char cur[CFG_MAX]; char md_before[33],md_after[33];
     /* 1) fresh read (never from cache) */
     int fd=open(cfg_path,O_RDONLY); if(fd<0){ snprintf(cfg_err,sizeof cfg_err,"open: %s",strerror(errno)); return 0; }
     int n=read(fd,cur,CFG_MAX-1); close(fd);
     if(n<=2||n>=CFG_MAX-1){ snprintf(cfg_err,sizeof cfg_err,"read error"); return 0; }
     cur[n]=0; md5_hex((uint8_t*)cur,n,md_before);
-    int a,b; if(!cfg_find(cur,n,key,&a,&b)){ snprintf(cfg_err,sizeof cfg_err,"field missing: %s",key); return 0; }
-    int oldv=atoi(cur+a);
+    int a=0,b=0,ins=-1,oldv=0;
+    if(cfg_find(cur,n,key,&a,&b)) oldv=atoi(cur+a);
+    else {
+        if(!add){ snprintf(cfg_err,sizeof cfg_err,"field missing: %s",key); return 0; }
+        int e=n-1; while(e>=0&&cur[e]!='}') e--;                                  /* the closing brace of the root object */
+        int q=e-1; while(q>=0&&(cur[q]==' '||cur[q]=='\t'||cur[q]=='\r'||cur[q]=='\n')) q--;
+        if(e<0||q<0||cur[q]=='{'||strchr(key,'"')||strchr(key,'\\')){ snprintf(cfg_err,sizeof cfg_err,"cannot add: %s",key); return 0; }
+        ins=q+1;                                                                  /* just after the last member's value */
+    }
     /* 2) backups */
     mkdir(cfg_bakdir,0755);
     char p[320];
@@ -761,8 +770,15 @@ static int cfg_set_int(const char*key,int newv){
     if(!write_all(pt,cur,n,0)||rename(pt,p)!=0){ snprintf(cfg_err,sizeof cfg_err,"backup failed"); return 0; }
     /* 3) build the new content: only the number token is replaced */
     char nb[CFG_MAX]; char num[16]; int nl=snprintf(num,sizeof num,"%d",newv);
-    int nn=a+nl+(n-b); if(nn>=CFG_MAX-1){ snprintf(cfg_err,sizeof cfg_err,"too large"); return 0; }
-    memcpy(nb,cur,a); memcpy(nb+a,num,nl); memcpy(nb+a+nl,cur+b,n-b); nb[nn]=0;
+    int nn;
+    if(ins<0){
+        nn=a+nl+(n-b); if(nn>=CFG_MAX-1){ snprintf(cfg_err,sizeof cfg_err,"too large"); return 0; }
+        memcpy(nb,cur,a); memcpy(nb+a,num,nl); memcpy(nb+a+nl,cur+b,n-b); nb[nn]=0;
+    } else {
+        char add_s[96]; int al=snprintf(add_s,sizeof add_s,",\n\t\"%s\":\t%s",key,num);
+        nn=n+al; if(al<=0||al>=(int)sizeof add_s||nn>=CFG_MAX-1){ snprintf(cfg_err,sizeof cfg_err,"too large"); return 0; }
+        memcpy(nb,cur,ins); memcpy(nb+ins,add_s,al); memcpy(nb+ins+al,cur+ins,n-ins); nb[nn]=0;
+    }
     /* 4) tmp in the same directory -> fsync -> re-read+compare -> rename */
     char tmp[300]; snprintf(tmp,sizeof tmp,"%s",cfg_path);
     char*sl=strrchr(tmp,'/'); if(sl) snprintf(sl+1,sizeof tmp-(sl+1-tmp),".merakiplus_cfg.tmp"); else snprintf(tmp,sizeof tmp,".merakiplus_cfg.tmp");
@@ -790,6 +806,7 @@ static int cfg_set_int(const char*key,int newv){
     memcpy(cfgbuf,nb,nn+1); cfglen=nn; cfg_ok=1; strcpy(cfg_md5,md_after); cfg_writes++;
     return 1;
 }
+static int cfg_set_int(const char*key,int newv){ return cfg_put_int(key,newv,0); }
 
 /* ====================================================================== */
 /* ================= NET: wifi at startup + self-heal (v6.7) ============ */
@@ -2399,6 +2416,7 @@ enum { M_NONE=0, M_W4, M_W23, M_W11, M_W112, M_W113, M_W114, M_W25, M_W14, M_W17
 #define SF_HHMM   256 /* v6.16: minutes after midnight, shown as hh:mm (12/24 h per timemode) */
 #define SF_SND    512 /* v6.18: own file (sound) */
 #define SF_NFC    1024 /* CoffeeSense NFC: own file (presets, header line nfc=) */
+#define SF_MKDEF  2048 /* a key the stock UI creates lazily (getNumber default, PARITY 1.1): absent from a valid config.json -> created with the default at load */
 typedef struct {
     const char *key; short label, unit;
     int tier, ptier, min, max, step, dec, kind;
@@ -2445,7 +2463,7 @@ static Setting SET[NSET]={
  /* ---- STEAM + WATER (spec tier 1); the WATER SENSOR row is not listed: the WATER page shows it as its live line ---- */
  [S_STEAMT]   ={"AtuoSteamTarge",     TX_SL_STEAMT,    TX_U_C,   3,1,  450, 700, 10, 1,K_NUM, 0,         M_W25, SF_TEMP10,              550, 700,TX_SN_STEAMT,0},
  [S_STEAMG]   ={"steamGears",         TX_SL_STEAMG,    TX_NONE,  3,1,    1,   4,  1, 0,K_ENUM,OPT_GEAR,  M_W14, 0,                        4,   4,TX_SN_STEAMG,0},
- [S_HOTW]     ={"autoHotWaterTarget", TX_SL_HOTW,      TX_U_G,   2,1,  300,5000,100,-1,K_NUM, 0,         M_W17, 0,                     3600,5000,TX_SN_HOTW,0},
+ [S_HOTW]     ={"autoHotWaterTarget", TX_SL_HOTW,      TX_U_G,   2,1,  300,5000,100,-1,K_NUM, 0,         M_W17, SF_MKDEF,               3600,5000,TX_SN_HOTW,0},
  [S_HOTMODE]  ={"hotWaterMode",       TX_SL_HOTMODE,   TX_NONE,  2,1,    1,   2,  1, 0,K_ENUM,OPT_HOTM,  M_NONE,0,                        1,   2,TX_SN_HOTMODE,0},
  [S_HOTT]     ={0,                    TX_SL_HOTT,      TX_U_C,   2,1,  200,1200,  1, 1,K_NUM, 0,         M_NONE,SF_SENSOR|SF_LOCK|SF_TEMP10,40,  0,TX_SN_HOTT,0},
  /* ---- SYSTEM: first merakiplus's own UI language (v6.3; not a spec parameter), then
@@ -2978,6 +2996,7 @@ static void settings_load(void){
         if(s->flags&SF_SND){ s->val=i==S_SOUND?sndc.mode:sndc.ready; s->loaded=1; continue; }   /* v6.18: the sound file (snd_cfg_load) */
         if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
         if(cfg_get_int(s->key,&v)){ s->val=v; s->loaded=1; }
+        else if((s->flags&SF_MKDEF)&&cfg_ok&&!ro_mode&&cfg_find(cfgbuf,cfglen,"init",&v,&v)&&cfg_put_int(s->key,s->def,1)){ s->val=s->def; s->loaded=1; }   /* a key the stock UI has not created yet (hot water weight after a reset): create it with the stock default, as getNumber does — NOT for the brew parameters, where a missing key still blocks */
         else { s->val=s->def; s->loaded=0; }
         if(s->flags&SF_LOCK){ s->lo=s->hi=s->val; continue; }
         if((s->flags&SF_EST)&&s->loaded&&s->val>s->hi&&s->val<=s->hard) s->hi=s->val;
@@ -9157,6 +9176,17 @@ static int st_fixture(const char*path,int brew_temp,int with_brew){
         "\t\"AtuoSteamTarge\":\t600,\n\t\"hotWaterShortcut\":\t1,\n\t\"autoHotWaterTarget\":\t1500,\n\t\"presetStore\":\t{\n\t},\n\t\"softversion\":\t\"1.1.1-69\",\n\t\"hotWaterMode\":\t1\n}");
     return put_bytes(path,b,n);
 }
+static int st_slurp(const char*path,char*buf,int cap){ FILE*f=fopen(path,"r"); if(!f) return -1; int n=(int)fread(buf,1,cap-1,f); fclose(f); buf[n]=0; return n; }
+/* st_fixture variant for the v6.27 tests: optional "init" marker, optional hot water key, optional brewTemper */
+static int st_fixture_mk(const char*path,int with_init,int with_hw,int with_brew){
+    char b[1700]; int n=snprintf(b,sizeof b,"{\n%s\t\"Temperature\":\t1,\n\t\"timemode\":\t1,\n\t\"backlight\":\t9,\n\t\"volume\":\t31,\n\t\"clearTip\":\t0,\n",with_init?"\t\"init\":\t1,\n":"");
+    if(with_brew) n+=snprintf(b+n,sizeof b-n,"\t\"brewTemper\":\t930,\n");
+    n+=snprintf(b+n,sizeof b-n,"\t\"autoGrindWeight\":\t172,\n\t\"grindMode\":\t2,\n\t\"steamGears\":\t2,\n\t\"preInfusionPressure\":\t3,\n\t\"preInfusionTime\":\t9,\n"
+        "\t\"breakTime\":\t7,\n\t\"headTemper\":\t60,\n\t\"preInfusionSwitch\":\t0,\n\t\"autobrewWeight\":\t420,\n\t\"AtuoSteamTarge\":\t600,\n");
+    if(with_hw) n+=snprintf(b+n,sizeof b-n,"\t\"autoHotWaterTarget\":\t1500,\n");
+    n+=snprintf(b+n,sizeof b-n,"\t\"softversion\":\t\"1.1.1-69\"\n}");
+    return put_bytes(path,b,n);
+}
 /* independent vectors (computed outside the program, own CRC): stock's boot push for the fixture config */
 #define BPV_A "aa 55 06 01 1e 00 00 02 00 00 00 ac 00 3c 00 00 00 00 00 00 00 00 00 00 00 a2 03 00 00 3c 00 02 00 3c 00 00 00 dc 05 00 00 00 00 00 00 00 00 00 00 a4 01 00 00 58 02 00 00 00 00 00 00 00 00 00 00 88 89"
 #define BPV_B "aa 55 06 70 03 03 00 00 09 3c 00 e8 da"        /* v6.7: word 113 lo byte = 0 (stock's captured boot push); CRC computed outside the program */
@@ -9243,6 +9273,22 @@ static void st_bootpush_device(const char*cfgsrc){
       boot_push_resave(); st_check("a completed push (OK / OK) is NOT repeated by a later SAVE",bp.state==BP_DONE&&bp.runs==2); }
     st_fixture(fx,0,0); settings_load(); st_bp_reset(); boot_push_start(1); st_status(0x0101,T); boot_push_step(T);
     st_check("fixture without brewTemper: NO CONFIG — nothing is sent (no guessed value to the controller)",bp.state==BP_DONE&&bp.ra==BPR_NOCFG&&bp.rb==BPR_NOCFG&&wq.n==0&&txq_len==0);
+    /* --- v6.27: a key the stock UI creates lazily (autoHotWaterTarget, after a reset) is created with the stock default; nothing else is guessed --- */
+    { char bd0[256]; snprintf(bd0,sizeof bd0,"%s",cfg_bakdir); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s/mkdef_bak",dir);
+      char op[420]; snprintf(op,sizeof op,"%s/config.json.orig",cfg_bakdir); char rb[2000]; int a2,b2;
+      st_fixture_mk(fx,1,0,1); settings_load();
+      int rn=st_slurp(fx,rb,sizeof rb); int added=rn>0&&cfg_find(rb,rn,"autoHotWaterTarget",&a2,&b2)&&atoi(rb+a2)==3600&&strstr(rb,",\n\t\"autoHotWaterTarget\":\t3600\n}")!=NULL;
+      st_check("valid config (init=1) WITHOUT autoHotWaterTarget: the key is created with the stock default 3600 after the last member (cJSON layout), pristine backup written, S_HOTW loaded, boot push possible",
+               added&&access(op,F_OK)==0&&SET[S_HOTW].loaded&&SET[S_HOTW].val==3600&&boot_push_cfg_ok());
+      st_fixture_mk(fx,1,0,0); settings_load();
+      st_check("init=1 config without brewTemper (and without the hot water key): the hot water key is created, brewTemper is NOT — still NO CONFIG, nothing guessed",
+               SET[S_HOTW].loaded&&!SET[S_BREWT].loaded&&!boot_push_cfg_ok());
+      st_fixture_mk(fx,0,0,1); settings_load(); rn=st_slurp(fx,rb,sizeof rb);
+      st_check("no \"init\" marker (not a stock-UI config): the hot water key is NOT created, the file is untouched, still NO CONFIG",
+               !SET[S_HOTW].loaded&&rn>0&&!strstr(rb,"autoHotWaterTarget")&&!boot_push_cfg_ok());
+      int ro_b=ro_mode; ro_mode=1; st_fixture_mk(fx,1,0,1); settings_load(); rn=st_slurp(fx,rb,sizeof rb); ro_mode=ro_b;
+      st_check("MERAKIPLUS_READONLY: loading never writes config.json (the key stays absent)",!SET[S_HOTW].loaded&&rn>0&&!strstr(rb,"autoHotWaterTarget"));
+      snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s",bd0); }
     st_fixture(fx,930,1); settings_load(); st_bp_reset(); ro_mode=1; boot_push_start(1); st_status(0x0101,T); boot_push_step(T); int ro=wq.n==0&&txq_len==0&&bp.ra==BPR_NONE; ro_mode=0;
     st_bp_reset(); bp_on=0; boot_push_resave(); st_status(0x0101,T); boot_push_step(T); int off=bp.state==BP_OFF&&wq.n==0&&txq_len==0; uint32_t c0; off&=(bp_text(0,&c0)==TR(TX_DV_BP_OFF));
     st_check("MERAKIPLUS_READONLY: nothing is sent; MERAKIPLUS_NOBOOTPUSH (not started): nothing is sent, DIAGNOSE shows FRA / OFF",ro&&off);
